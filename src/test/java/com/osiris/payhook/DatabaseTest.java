@@ -13,12 +13,15 @@ public class DatabaseTest {
         if(isInit) return;
         System.out.println("Starting database...");
         SQLTestServer sqlTestServer = SQLTestServer.buildAndRun();
-        Database.url = sqlTestServer.getUrl();
-        Database.username = "root";
-        Database.password = "";
+        PayHook.databaseUrl = sqlTestServer.getUrl();
+        PayHook.databaseRawUrl = PayHook.databaseUrl;
+        PayHook.databaseUsername = "root";
+        PayHook.databasePassword = "";
+        PayHook.databaseName = "payhook-junit-test";
         System.out.println("Url: " + Database.url);
         System.out.println("OK!");
         isInit = true;
+
     }
     @Test
     void test() throws Exception {

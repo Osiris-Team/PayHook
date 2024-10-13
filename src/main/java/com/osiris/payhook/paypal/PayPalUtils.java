@@ -18,10 +18,10 @@ import com.osiris.jlib.json.exceptions.WrongJsonTypeException;
 import com.osiris.jsqlgen.payhook.Product;
 import com.osiris.payhook.exceptions.ParseBodyException;
 import com.osiris.payhook.exceptions.ParseHeaderException;
+import com.osiris.payhook.exceptions.ResourceNotFound;
 import com.osiris.payhook.utils.Converter;
 import com.paypal.api.payments.Currency;
 import com.paypal.base.codec.binary.Base64;
-import com.paypal.base.rest.PayPalRESTException;
 import com.paypal.core.PayPalHttpClient;
 import com.paypal.http.HttpResponse;
 import com.paypal.orders.Order;
@@ -62,7 +62,7 @@ public class PayPalUtils {
         }
     }
 
-    public PayPalPlan getPlanById(String planId) throws WrongJsonTypeException, IOException, HttpErrorException {
+    public PayPalPlan getPlanById(String planId) throws WrongJsonTypeException, IOException, HttpErrorException, ResourceNotFound {
         JsonObject obj = utilsJson.getJsonObject(BASE_V1_URL + "/billing/plans/" + planId, this);
         String desc = "";
         if (obj.get("description") != null)
@@ -84,13 +84,13 @@ public class PayPalUtils {
                 status);
     }
 
-    public PayPalPlan createPlan(Product product, boolean activate) throws IOException, HttpErrorException {
+    public PayPalPlan createPlan(Product product, boolean activate) throws IOException, HttpErrorException, ResourceNotFound {
         return createPlan(product.paypalProductId, product.name, product.description, product.paymentInterval,
                 new Converter().toPayPalMoney(product.currency, product.charge), activate);
     }
 
     public PayPalPlan createPlan(String productId, String name, String description, int intervalDays,
-                                 Money price, boolean activate) throws IOException, HttpErrorException {
+                                 Money price, boolean activate) throws IOException, HttpErrorException, ResourceNotFound {
         JsonObject obj = new JsonObject();
         obj.addProperty("product_id", productId);
         obj.addProperty("name", name);
@@ -128,14 +128,14 @@ public class PayPalUtils {
         return plan;
     }
 
-    public void activatePlan(String planId) throws IOException, HttpErrorException {
+    public void activatePlan(String planId) throws IOException, HttpErrorException, ResourceNotFound {
         utilsJson.postJsonAndGetResponse(BASE_V1_URL + "/billing/plans/" + planId + "/activate", null, this, 204);
     }
 
     /**
      * Creates a new product at PayPal with the provided {@link Product}s details.
      */
-    public JsonObject createProduct(Product product) throws IOException, HttpErrorException {
+    public JsonObject createProduct(Product product) throws IOException, HttpErrorException, ResourceNotFound {
         JsonObject obj = new JsonObject();
         obj.addProperty("name", product.name);
         obj.addProperty("description", product.description);
@@ -151,7 +151,7 @@ public class PayPalUtils {
      *
      * @throws NullPointerException when {@link Product#paypalProductId} is null.
      */
-    public PayPalUtils updateProduct(Product product) throws IOException, HttpErrorException {
+    public PayPalUtils updateProduct(Product product) throws IOException, HttpErrorException, ResourceNotFound {
         Objects.requireNonNull(product.paypalProductId);
         JsonArray arr = new JsonArray();
         JsonObject patchName = new JsonObject();
@@ -172,7 +172,7 @@ public class PayPalUtils {
      * Returns a string array like this: <br>
      * [subscriptionId, approveUrl]
      */
-    public String[] createSubscription(String brandName, String planId, String customId, String returnUrl, String cancelUrl) throws WrongJsonTypeException, IOException, HttpErrorException, PayPalRESTException {
+    public String[] createSubscription(String brandName, String planId, String customId, String returnUrl, String cancelUrl) throws IOException, HttpErrorException, ResourceNotFound {
         JsonObject obj = new JsonObject();
         obj.addProperty("plan_id", planId);
         obj.addProperty("custom_id", customId);
@@ -214,14 +214,14 @@ public class PayPalUtils {
      * Can only be done in the first 14 days, thus the first transaction is fetched and a refund for that is tried.
      */
     public PayPalUtils refundSubscription(PayPalHttpClient client, String subscriptionId, long subscriptionStart,
-                                          Money amount, String note) throws IOException, HttpErrorException {
+                                          Money amount, String note) throws IOException, HttpErrorException, ResourceNotFound {
         JsonArray transactions = getSubscriptionTransactions(subscriptionId, subscriptionStart);
         refundPayment(client, transactions.get(0).getAsJsonObject().get("id").getAsString(), // transactionId
                 amount, note);
         return this;
     }
 
-    public PayPalUtils cancelSubscription(String paypalSubscriptionId) throws IOException, HttpErrorException {
+    public PayPalUtils cancelSubscription(String paypalSubscriptionId) throws IOException, HttpErrorException, ResourceNotFound {
         String status = getSubscriptionDetails(paypalSubscriptionId).get("status").getAsString();
         if (status.equalsIgnoreCase("active") || status.equalsIgnoreCase("suspended")) {
             JsonObject obj = new JsonObject();
@@ -251,7 +251,7 @@ public class PayPalUtils {
      *
      * @return subscription id or null if not found in the transactions of the last 30 days.
      */
-    public String findSubscriptionId(String transactionId) throws WrongJsonTypeException, IOException, HttpErrorException {
+    public String findSubscriptionId(String transactionId) throws WrongJsonTypeException, IOException, HttpErrorException, ResourceNotFound {
         Objects.requireNonNull(transactionId);
         String subscriptionId = null;
         JsonArray arr = getTransactionsLast30Days(transactionId);
@@ -265,7 +265,7 @@ public class PayPalUtils {
         return subscriptionId;
     }
 
-    public JsonArray getTransactionsLast30Days(String transactionId) throws WrongJsonTypeException, IOException, HttpErrorException {
+    public JsonArray getTransactionsLast30Days(String transactionId) throws WrongJsonTypeException, IOException, HttpErrorException, ResourceNotFound {
         Date endTime = new Date(System.currentTimeMillis());
         Date startTime = new Date(System.currentTimeMillis() - (30L * 24 * 3600000)); // 30 days as milliseconds
         String pattern = "yyyy-MM-dd'T'HH:mm:ss'-0000'";
@@ -349,7 +349,7 @@ public class PayPalUtils {
         return order.purchaseUnits().get(0).payments().captures().get(0).id();
     }
 
-    public JsonObject captureSubscription(String subscriptionId, com.paypal.orders.Money moneyPaid) throws IOException, HttpErrorException {
+    public JsonObject captureSubscription(String subscriptionId, com.paypal.orders.Money moneyPaid) throws IOException, HttpErrorException, ResourceNotFound {
         JsonObject obj = new JsonObject();
         obj.addProperty("note", "Capture of initial subscription payment.");
         obj.addProperty("capture_type", "OUTSTANDING_BALANCE");
@@ -362,13 +362,13 @@ public class PayPalUtils {
                 .getAsJsonObject();
     }
 
-    public JsonObject getSubscriptionDetails(String subscriptionId) throws IOException, HttpErrorException {
+    public JsonObject getSubscriptionDetails(String subscriptionId) throws IOException, HttpErrorException, ResourceNotFound {
         return utilsJson
-                .getJsonElement(BASE_V1_URL + "/billing/subscriptions/" + subscriptionId, this)
-                .getAsJsonObject();
+                    .getJsonElement(BASE_V1_URL + "/billing/subscriptions/" + subscriptionId, this)
+                    .getAsJsonObject();
     }
 
-    public JsonArray getSubscriptionTransactions(String subscriptionId, long subscriptionStart) throws IOException, HttpErrorException {
+    public JsonArray getSubscriptionTransactions(String subscriptionId, long subscriptionStart) throws IOException, HttpErrorException, ResourceNotFound {
         Date endTime = new Date(System.currentTimeMillis());
         Date startTime = new Date(subscriptionStart - (24 * 3600000)); // Minus 24h to make sure there is no UTC local time interfering
         String pattern = "yyyy-MM-dd'T'HH:mm:ss'.000Z'";
@@ -381,7 +381,7 @@ public class PayPalUtils {
         return response.getAsJsonObject().get("transactions").getAsJsonArray();
     }
 
-    public Date getLastPaymentDate(String subscriptionId) throws IOException, HttpErrorException, ParseException, WrongJsonTypeException {
+    public Date getLastPaymentDate(String subscriptionId) throws IOException, HttpErrorException, ParseException, WrongJsonTypeException, ResourceNotFound {
         JsonObject obj = new UtilsPayPalJson().getJsonObject(
                         BASE_V1_URL + "/billing/subscriptions/" + subscriptionId, this)
                 .getAsJsonObject();
@@ -391,17 +391,17 @@ public class PayPalUtils {
         return sf.parse(timestamp);
     }
 
-    public JsonArray getWebhooks() throws IOException, HttpErrorException, WrongJsonTypeException {
+    public JsonArray getWebhooks() throws IOException, HttpErrorException, WrongJsonTypeException, ResourceNotFound {
         return utilsJson.getJsonObject(
                         BASE_V1_URL + "/notifications/webhooks", this)
                 .getAsJsonObject().getAsJsonArray("webhooks");
     }
 
-    public PayPalUtils createWebhook(String webhookUrl, List<String> eventTypes) throws IOException, HttpErrorException {
+    public PayPalUtils createWebhook(String webhookUrl, List<String> eventTypes) throws IOException, HttpErrorException, ResourceNotFound {
         return createWebhook(webhookUrl, eventTypes.toArray(new String[0]));
     }
 
-    public PayPalUtils createWebhook(String webhookUrl, String... eventTypes) throws IOException, HttpErrorException {
+    public PayPalUtils createWebhook(String webhookUrl, String... eventTypes) throws IOException, HttpErrorException, ResourceNotFound {
         JsonObject obj = new JsonObject();
         obj.addProperty("url", webhookUrl);
         JsonArray arr = new JsonArray();
@@ -417,17 +417,17 @@ public class PayPalUtils {
         return this;
     }
 
-    public JsonObject getBalances() throws IOException, HttpErrorException, WrongJsonTypeException {
+    public JsonObject getBalances() throws IOException, HttpErrorException, WrongJsonTypeException, ResourceNotFound {
         return utilsJson.getJsonObject(
                 BASE_V1_URL + "/reporting/balances", this);
     }
 
-    public void deleteWebhook(String webhookId) throws IOException, HttpErrorException {
+    public void deleteWebhook(String webhookId) throws IOException, HttpErrorException, ResourceNotFound {
         utilsJson.deleteAndGetResponse(BASE_V1_URL + "/notifications/webhooks/" + webhookId, this);
     }
 
     public boolean isWebhookEventValid(String validWebhookId, List<String> validTypesList, Map<String, String> header, String body)
-            throws ParseHeaderException, ParseBodyException, IOException, HttpErrorException {
+            throws ParseHeaderException, ParseBodyException, IOException, HttpErrorException, ResourceNotFound {
         return isWebhookEventValid(new PaypalWebhookEvent(validWebhookId, validTypesList, header, body));
     }
 
@@ -436,7 +436,7 @@ public class PayPalUtils {
      * Also sets {@link PaypalWebhookEvent#isValid()} accordingly.
      */
     public boolean isWebhookEventValid(PaypalWebhookEvent event)
-            throws IOException, HttpErrorException, ParseBodyException {
+            throws IOException, HttpErrorException, ParseBodyException, ResourceNotFound {
         // Check if the webhook types match
         List<String> validEventTypes = event.getValidTypesList();
 

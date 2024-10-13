@@ -9,13 +9,13 @@ import com.osiris.jlib.json.exceptions.WrongJsonTypeException;
 import com.osiris.jsqlgen.payhook.Payment;
 import com.osiris.jsqlgen.payhook.PendingPaymentCancel;
 import com.osiris.jsqlgen.payhook.Product;
-import com.osiris.payhook.exceptions.InvalidChangeException;
-import com.osiris.payhook.exceptions.WebHookValidationException;
+import com.osiris.payhook.exceptions.*;
 import com.osiris.payhook.paypal.PayPalPlan;
 import com.osiris.payhook.paypal.PayPalUtils;
 import com.osiris.payhook.paypal.PaypalWebhookEvent;
 import com.osiris.payhook.stripe.UtilsStripe;
 import com.osiris.payhook.utils.Converter;
+import com.osiris.payhook.utils.RunnableWithEx;
 import com.paypal.base.codec.binary.Base64;
 import com.paypal.base.rest.APIContext;
 import com.paypal.base.rest.PayPalRESTException;
@@ -443,7 +443,7 @@ public final class PayHook {
      *                     run {@link #receiveWebhookEvent(PaymentProcessor, Map, String)} when receiving a webhook notification/event
      *                     on that url.
      */
-    public static void initPayPal(String clientId, String clientSecret, String webhookUrl) throws IOException, HttpErrorException, WrongJsonTypeException {
+    public static void initPayPal(String clientId, String clientSecret, String webhookUrl) throws IOException, HttpErrorException, WrongJsonTypeException, ResourceNotFound {
         Objects.requireNonNull(clientId);
         Objects.requireNonNull(clientSecret);
         Objects.requireNonNull(webhookUrl);
@@ -509,12 +509,12 @@ public final class PayHook {
      *                         in lowercase. Must be a <a href="https://stripe.com/docs/currencies">supported currency</a>.
      * @param name             The name of the product.
      * @param description      The products' description.
-     * @param paymentIntervall The payment intervall in days. Only relevant for recurring payments. See {@link Payment.Interval} for useful defaults.
+     * @param paymentInterval The payment interval in days. Only relevant for recurring payments. See {@link Payment.Interval} for useful defaults.
      * @throws InvalidChangeException if you tried to change the payment type of the product.
      */
     public static Product putProduct(int id, long charge,
                                      String currency, String name, String description,
-                                     int paymentIntervall) throws Exception {
+                                     int paymentInterval) throws ResourceNotFound, IOException, HttpErrorException,   UnexpectedException {
         Converter converter = new Converter();
         Product product = null;
         try {
@@ -522,7 +522,7 @@ public final class PayHook {
         } catch (Exception ignored) {
         }
         if (product == null) { // Product not existing yet
-            product = new Product(id, charge, currency, name, description, paymentIntervall);
+            product = new Product(id, charge, currency, name, description, paymentInterval);
 
             if (paypalUtils != null) { // Create paypal product
                 JsonObject response = paypalUtils.createProduct(product);
@@ -538,18 +538,21 @@ public final class PayHook {
             if (braintree != null) ; // TODO
 
             if (Stripe.apiKey != null) { // Create stripe product
-                com.stripe.model.Product stripeProduct = com.stripe.model.Product.create(converter.toStripeProduct(product));
-                product.stripeProductId = stripeProduct.getId();
-                Objects.requireNonNull(product.stripeProductId);
-                com.stripe.model.Price stripePrice = com.stripe.model.Price.create(converter.toStripePrice(product));
-                product.stripePriceId = stripePrice.getId();
-                Objects.requireNonNull(product.stripePriceId);
+                Product finalProduct = product;
+                throwStripe(() -> {
+                    com.stripe.model.Product stripeProduct = com.stripe.model.Product.create(converter.toStripeProduct(finalProduct));
+                    finalProduct.stripeProductId = stripeProduct.getId();
+                    Objects.requireNonNull(finalProduct.stripeProductId);
+                    com.stripe.model.Price stripePrice = com.stripe.model.Price.create(converter.toStripePrice(finalProduct));
+                    finalProduct.stripePriceId = stripePrice.getId();
+                    Objects.requireNonNull(finalProduct.stripePriceId);
+                });
             }
 
             Product.add(product);
         }
 
-        Product newProduct = new Product(id, charge, currency, name, description, paymentIntervall);
+        Product newProduct = new Product(id, charge, currency, name, description, paymentInterval);
         if (newProduct.id != product.id || newProduct.charge != product.charge || !newProduct.currency.equals(product.currency) ||
                 !newProduct.name.equals(product.name) || !newProduct.description.equals(product.description) || newProduct.paymentInterval != product.paymentInterval) {
             product.id = id;
@@ -557,30 +560,36 @@ public final class PayHook {
             product.currency = currency;
             product.name = name;
             product.description = description;
-            product.paymentInterval = paymentIntervall;
+            product.paymentInterval = paymentInterval;
 
             if (paypalUtils != null) {
                 paypalUtils.updateProduct(product);
                 if (product.isRecurring()) {
-                    com.paypal.api.payments.Plan plan = com.paypal.api.payments.Plan.get(paypalV1, product.paypalPlanId);
-                    plan.update(paypalV1, converter.toPayPalPlanPatch(product)); // TODO
+                    Product finalProduct1 = product;
+                    throwPayPal(() -> {
+                        com.paypal.api.payments.Plan plan = com.paypal.api.payments.Plan.get(paypalV1, finalProduct1.paypalPlanId);
+                        plan.update(paypalV1, converter.toPayPalPlanPatch(finalProduct1)); // TODO
+                    });
                 }
             }
             if (Stripe.apiKey != null) {
-                com.stripe.model.Product stripeProduct = com.stripe.model.Product.retrieve(product.stripeProductId);
-                stripeProduct.update(converter.toStripeProduct(product));
-                // Is there a price change?
-                if(newProduct.charge != product.charge){
-                    // Sadly prices cannot be updated in stripe
-                    // thus the old one must be deactivated first (can't delete it either)
-                    com.stripe.model.Price oldPrice = com.stripe.model.Price.retrieve(product.stripePriceId);
-                    // Deactivate old
-                    Map<String, Object> params = new HashMap<>();
-                    params.put("active", false);
-                    oldPrice.update(params);
-                    // Activate/Create new
-                    com.stripe.model.Price.create(converter.toStripePrice(newProduct));
-                }
+                Product finalProduct2 = product;
+                throwStripe(() -> {
+                    com.stripe.model.Product stripeProduct = com.stripe.model.Product.retrieve(finalProduct2.stripeProductId);
+                    stripeProduct.update(converter.toStripeProduct(finalProduct2));
+                    // Is there a price change?
+                    if(newProduct.charge != finalProduct2.charge){
+                        // Sadly prices cannot be updated in stripe
+                        // thus the old one must be deactivated first (can't delete it either)
+                        com.stripe.model.Price oldPrice = com.stripe.model.Price.retrieve(finalProduct2.stripePriceId);
+                        // Deactivate old
+                        Map<String, Object> params = new HashMap<>();
+                        params.put("active", false);
+                        oldPrice.update(params);
+                        // Activate/Create new
+                        com.stripe.model.Price.create(converter.toStripePrice(newProduct));
+                    }
+                });
             }
 
             Product.update(product);
@@ -593,7 +602,7 @@ public final class PayHook {
      *
      * @see #expectPayments(String, List, PaymentProcessor, Consumer, Consumer)
      */
-    public static Payment expectPayment(String userId, Product product, PaymentProcessor paymentProcessor) throws Exception {
+    public static Payment expectPayment(String userId, Product product, PaymentProcessor paymentProcessor) throws  WrongArgException, UnexpectedException, WrongJsonTypeException, ResourceNotFound, IOException,  HttpErrorException {
         List<Product> products = new ArrayList<>(1);
         products.add(product);
         return expectPayments(userId, products, paymentProcessor, null, null)
@@ -605,7 +614,7 @@ public final class PayHook {
      *
      * @see #expectPayments(String, List, PaymentProcessor, Consumer, Consumer)
      */
-    public static Payment expectPayment(String userId, Product product, int quantity, PaymentProcessor paymentProcessor) throws Exception {
+    public static Payment expectPayment(String userId, Product product, int quantity, PaymentProcessor paymentProcessor) throws  WrongArgException, UnexpectedException, WrongJsonTypeException, ResourceNotFound, IOException,  HttpErrorException {
         List<Product> products = new ArrayList<>(quantity);
         for (int i = 0; i < quantity; i++) {
             products.add(product);
@@ -622,7 +631,7 @@ public final class PayHook {
      * @see #expectPayments(String, List, PaymentProcessor, Consumer, Consumer)
      */
     public static Payment expectPayment(String userId, Product product, PaymentProcessor paymentProcessor,
-                                        Consumer<Payment> onAuthorizedPayment) throws Exception {
+                                        Consumer<Payment> onAuthorizedPayment) throws  WrongArgException, UnexpectedException, WrongJsonTypeException, ResourceNotFound, IOException,  HttpErrorException {
         List<Product> products = new ArrayList<>(1);
         products.add(product);
         return expectPayments(userId, products, paymentProcessor, onAuthorizedPayment, null)
@@ -635,7 +644,7 @@ public final class PayHook {
      * @see #expectPayments(String, List, PaymentProcessor, Consumer, Consumer)
      */
     public static Payment expectPayment(String userId, Product product, int quantity, PaymentProcessor paymentProcessor,
-                                        Consumer<Payment> onAuthorizedPayment) throws Exception {
+                                        Consumer<Payment> onAuthorizedPayment) throws  WrongArgException, UnexpectedException, WrongJsonTypeException, ResourceNotFound, IOException,  HttpErrorException {
         List<Product> products = new ArrayList<>(quantity);
         for (int i = 0; i < quantity; i++) {
             products.add(product);
@@ -652,7 +661,7 @@ public final class PayHook {
      * @see #expectPayments(String, List, PaymentProcessor, Consumer, Consumer)
      */
     public static Payment expectPayment(String userId, Product product, PaymentProcessor paymentProcessor,
-                                        Consumer<Payment> onAuthorizedPayment, Consumer<Payment> onCancelledPayment) throws Exception {
+                                        Consumer<Payment> onAuthorizedPayment, Consumer<Payment> onCancelledPayment) throws  WrongArgException, UnexpectedException, WrongJsonTypeException, ResourceNotFound, IOException,  HttpErrorException {
         List<Product> products = new ArrayList<>(1);
         products.add(product);
         return expectPayments(userId, products, paymentProcessor, onAuthorizedPayment, onCancelledPayment)
@@ -665,7 +674,7 @@ public final class PayHook {
      * @see #expectPayments(String, List, PaymentProcessor, Consumer, Consumer)
      */
     public static Payment expectPayment(String userId, Product product, int quantity, PaymentProcessor paymentProcessor,
-                                        Consumer<Payment> onAuthorizedPayment, Consumer<Payment> onCancelledPayment) throws Exception {
+                                        Consumer<Payment> onAuthorizedPayment, Consumer<Payment> onCancelledPayment) throws  WrongArgException, UnexpectedException, WrongJsonTypeException, ResourceNotFound, IOException,  HttpErrorException {
         List<Product> products = new ArrayList<>(quantity);
         for (int i = 0; i < quantity; i++) {
             products.add(product);
@@ -689,19 +698,21 @@ public final class PayHook {
      * @param paymentProcessor The users' desired {@link PaymentProcessor}.
      */
     public static List<Payment> expectPayments(String userId, List<Product> products, PaymentProcessor paymentProcessor,
-                                               Consumer<Payment> onAuthorizedPayment, Consumer<Payment> onCancelledPayment) throws Exception {
+                                               Consumer<Payment> onAuthorizedPayment, Consumer<Payment> onCancelledPayment) throws WrongArgException,  ResourceNotFound, IOException,  WrongJsonTypeException, HttpErrorException, UnexpectedException {
         Converter converter = new Converter();
         Objects.requireNonNull(products);
-        if (products.size() == 0) throw new Exception("Products array cannot be empty!");
+        if (products.size() == 0) {
+            throw new WrongArgException("Products array cannot be empty!");
+        }
 
         List<Product> productsNOTrecurring = new ArrayList<>();
         List<Product> productsRecurring = new ArrayList<>();
         for (Product p :
                 products) {
             if (paymentProcessor.equals(PaymentProcessor.STRIPE) && !p.isStripeSupported())
-                throw new Exception("Product with id '" + p.id + "' does not support " + PaymentProcessor.STRIPE + " because of empty fields in the database!");
+                throw new WrongArgException("Product with id '" + p.id + "' does not support " + PaymentProcessor.STRIPE + " because of empty fields in the database!");
             else if (paymentProcessor.equals(PaymentProcessor.PAYPAL) && !p.isPayPalSupported())
-                throw new Exception("Product with id '" + p.id + "' does not support " + PaymentProcessor.PAYPAL + " because of empty fields in the database!");
+                throw new WrongArgException("Product with id '" + p.id + "' does not support " + PaymentProcessor.PAYPAL + " because of empty fields in the database!");
             //TODO ADD PAYMENT PROCESSOR
 
             if (p.isRecurring()) // Sort
@@ -714,7 +725,7 @@ public final class PayHook {
         for (Product p : productsNOTrecurring) { // Check
             for (Product p2 : productsCopy2) {
                 if (!p2.currency.equals(p.currency)) {
-                    throw new Exception("All provided products must have the same currency!");
+                    throw new WrongArgException("All provided products must have the same currency!");
                 }
                 if (p.equals(p2)) {
                     productsAndQuantity.merge(p, 1, Integer::sum);
@@ -747,36 +758,40 @@ public final class PayHook {
                             null, null, null,
                             null, null, null));
                 }
-                Session session = Session.create(paramsBuilder.build());
-                for (Payment payment :
-                        payments) {
-                    payment.url = session.getUrl();
-                    payment.stripeSessionId = session.getId();
-                    payment.stripePaymentIntentId = session.getPaymentIntent();
-                }
+                throwStripe(() -> {
+                    Session session = Session.create(paramsBuilder.build());
+                    for (Payment payment :
+                            payments) {
+                        payment.url = session.getUrl();
+                        payment.stripeSessionId = session.getId();
+                        payment.stripePaymentIntentId = session.getPaymentIntent();
+                    }
+                });
             }
-            for (Product product :
-                    productsRecurring) {
-                SessionCreateParams.Builder paramsBuilder = SessionCreateParams.builder()
-                        .setMode(SessionCreateParams.Mode.SUBSCRIPTION)
-                        .setSuccessUrl(successUrl)
-                        .setCancelUrl(cancelUrl);
-                paramsBuilder.addLineItem(
-                        SessionCreateParams.LineItem.builder()
-                                .setQuantity((long) 1)
-                                .setPrice(product.stripePriceId)
-                                .build());
-                Session session = Session.create(paramsBuilder.build());
+            throwStripe(() -> {
+                for (Product product :
+                        productsRecurring) {
+                    SessionCreateParams.Builder paramsBuilder = SessionCreateParams.builder()
+                            .setMode(SessionCreateParams.Mode.SUBSCRIPTION)
+                            .setSuccessUrl(successUrl)
+                            .setCancelUrl(cancelUrl);
+                    paramsBuilder.addLineItem(
+                            SessionCreateParams.LineItem.builder()
+                                    .setQuantity((long) 1)
+                                    .setPrice(product.stripePriceId)
+                                    .build());
+                    Session session = Session.create(paramsBuilder.build());
 
-                Payment payment = Payment.create(userId,
-                        product.charge, product.currency,
-                        product.paymentInterval,
-                        session.getUrl(),
-                        product.id, product.name, 1, now, now + stripeUrlTimeoutMs, 0, 0, 0,
-                        session.getId(), null, null, //session.getPaymentIntent() and session.getSubscription() always returns null here
-                        null, null, null);
-                payments.add(payment);
-            }
+                    Payment payment = Payment.create(userId,
+                            product.charge, product.currency,
+                            product.paymentInterval,
+                            session.getUrl(),
+                            product.id, product.name, 1, now, now + stripeUrlTimeoutMs, 0, 0, 0,
+                            session.getId(), null, null, //session.getPaymentIntent() and session.getSubscription() always returns null here
+                            null, null, null);
+                    payments.add(payment);
+                }
+            });
         } else if (paymentProcessor.equals(PaymentProcessor.PAYPAL)) { // PAYPAL
 
             if (productsNOTrecurring.size() > 0) {
@@ -820,37 +835,42 @@ public final class PayHook {
                 request.header("prefer", "return=representation");
                 request.requestBody(orderRequest);
 
-                HttpResponse<com.paypal.orders.Order> response = paypalV2.execute(request);
-                if (response.statusCode() != 201)
-                    throw new PayPalRESTException("Failed to create order! Braintree returned error code '" + response.statusCode() + "'.");
-                String payUrl = null;
-                for (LinkDescription link : response.result().links()) {
-                    if (link.rel().equals("approve")) {
-                        payUrl = link.href();
-                        break;
+
+                throwPayPal(() -> {
+                    HttpResponse<com.paypal.orders.Order> response = paypalV2.execute(request);
+                    if (response.statusCode() != 201)
+                        throw new PayPalRESTException("Failed to create order! Braintree returned error code '" + response.statusCode() + "'.");
+                    String payUrl = null;
+                    for (LinkDescription link : response.result().links()) {
+                        if (link.rel().equals("approve")) {
+                            payUrl = link.href();
+                            break;
+                        }
                     }
-                }
-                if (payUrl == null) throw new PayPalRESTException("Failed to determine payUrl!");
-                for (Payment payment :
-                        payments) {
-                    payment.url = payUrl;
-                    payment.paypalOrderId = response.result().id();
-                }
+                    if (payUrl == null) throw new PayPalRESTException("Failed to determine payUrl!");
+                    for (Payment payment :
+                            payments) {
+                        payment.url = payUrl;
+                        payment.paypalOrderId = response.result().id();
+                    }
+                });
             }
-            for (Product p :
-                    productsRecurring) {
-                Payment payment = Payment.create(userId,
-                        p.charge, p.currency, p.paymentInterval, null,
-                        p.id, p.name, 1, now, now + paypalUrlTimeoutMs, 0, 0, 0,
-                        null, null, null,
-                        null, null, null);
-                // Save the paymentId in customId of paypal subscription
-                // to find this payment later when receiving payments via the webhook.
-                String[] arr = paypalUtils.createSubscription(brandName, p.paypalPlanId, "" + payment.id, successUrl, cancelUrl);
-                payment.paypalSubscriptionId = arr[0];
-                payment.url = arr[1];
-                payments.add(payment);
-            }
+            throwPayPal(() -> {
+                for (Product p :
+                        productsRecurring) {
+                    Payment payment = Payment.create(userId,
+                            p.charge, p.currency, p.paymentInterval, null,
+                            p.id, p.name, 1, now, now + paypalUrlTimeoutMs, 0, 0, 0,
+                            null, null, null,
+                            null, null, null);
+                    // Save the paymentId in customId of paypal subscription
+                    // to find this payment later when receiving payments via the webhook.
+                    String[] arr = paypalUtils.createSubscription(brandName, p.paypalPlanId, "" + payment.id, successUrl, cancelUrl);
+                    payment.paypalSubscriptionId = arr[0];
+                    payment.url = arr[1];
+                    payments.add(payment);
+                }
+            });
         } else
             throw new UnsupportedOperationException(paymentProcessor.name());
 
@@ -899,24 +919,6 @@ public final class PayHook {
         return payments;
     }
 
-    public static void throwException(Product product, Payment payment, Exception ex) throws Exception {
-        throwException(product.id, payment, ex);
-    }
-
-    public static void throwException(int productId, Payment payment, Exception ex) throws Exception {
-        throwException(productId, payment.id, ex);
-    }
-
-    /**
-     * Throws the provided {@link Exception},
-     * but also logs it in the database before throwing it.
-     */
-    public static void throwException(int productId, int paymentId, Exception ex) throws Exception {
-        //TODO: database.insertException(productId, paymentId, ex.getMessage(), ex.getStackTrace());
-        // Not sure yet if this is a good idea. Maybe let the user handle exceptions completely?
-        throw ex;
-    }
-
     /**
      * Validates the webhook event and does further type-specific stuff. <br>
      * Execute this method at your webhook endpoint. <br>
@@ -926,8 +928,7 @@ public final class PayHook {
      *
      * @throws WebHookValidationException When the provided webhook event is not valid.
      */
-    public static void receiveWebhookEvent(PaymentProcessor paymentProcessor, Map<String, String> header, String body)
-            throws Exception {
+    public static void receiveWebhookEvent(PaymentProcessor paymentProcessor, Map<String, String> header, String body) throws Exception {
         //System.err.println("Received webhook! " + new Date());
         //System.err.println("Header: " + new UtilsMap().mapToStringWithLineBreaks(header));
         //System.err.println("Body: " + body);
@@ -1064,16 +1065,16 @@ public final class PayHook {
             UtilsStripe utilsStripe = new UtilsStripe();
             utilsStripe.handleEvent(header, body, stripeWebhookSecret);
         } else
-            throw new IllegalArgumentException("Unknown payment processor: " + paymentProcessor);
+            throw new WrongArgException("Unknown payment processor: " + paymentProcessor);
         // TODO ADD NEW PAYMENT PROCESSOR
     }
 
     /**
      * Logic for receiving refund from a webhook event.
      *
-     * @throws Exception when the amount to refund could not be covered with the provided payments.
+     * @ when the amount to refund could not be covered with the provided payments.
      */
-    public static void receiveRefund(long refundAmount, List<Payment> payments) throws Exception {
+    public static void receiveRefund(long refundAmount, List<Payment> payments) throws WrongArgException {
         long now = System.currentTimeMillis();
         for (int i = payments.size() - 1; i >= 0; i--) { // Start with the last/newest payment (more relevant for subscriptions)
             Payment payment = payments.get(i);
@@ -1092,7 +1093,7 @@ public final class PayHook {
         if (refundAmount > 0) {
             //
             // Instead of throwing an exception we create a new refund payment with negative charge.
-            throw new Exception("The amount to refund could not be covered with the provided payments! Open amount to refund: " + refundAmount);
+            throw new WrongArgException("The amount to refund could not be covered with the provided payments! Open amount to refund: " + refundAmount);
         }
     }
 
@@ -1104,11 +1105,11 @@ public final class PayHook {
      * to call {@link Subscription#cancel()} instead of this method. <br>
      *
      * @param payment payment to cancel.
-     * @throws Exception if the provided payments list has one or more payments with different {@link PaymentProcessor}s or
+     * @ if the provided payments list has one or more payments with different {@link PaymentProcessor}s or
      *                   {@link Payment#url}.
      * @see PayHook#onPaymentCancelled
      */
-    public static synchronized void cancelPayment(Payment payment) throws Exception {
+    public static synchronized void cancelPayment(Payment payment) throws ResourceNotFound, IOException, HttpErrorException, UnexpectedException, WrongArgException {
         if (payment.isCancelled()) return;
         long now = System.currentTimeMillis();
 
@@ -1116,11 +1117,13 @@ public final class PayHook {
             if (payment.isPayPalSupported()) {
                 paypalUtils.cancelSubscription(payment.paypalSubscriptionId);
             } else if (payment.isStripeSupported()) {
-                com.stripe.model.Subscription.retrieve(
-                                Objects.requireNonNull(payment.stripeSubscriptionId))
-                        .cancel();
+                throwStripe(() -> {
+                    com.stripe.model.Subscription.retrieve(
+                                    Objects.requireNonNull(payment.stripeSubscriptionId))
+                            .cancel();
+                });
             } else
-                throw new IllegalArgumentException("Unknown payment processor: " + payment.getPaymentProcessor());
+                throw new WrongArgException("Unknown payment processor: " + payment.getPaymentProcessor());
             // TODO ADD NEW PAYMENT PROCESSOR
         } // else is normal payment
         payment.timestampCancelled = now;
@@ -1137,17 +1140,39 @@ public final class PayHook {
         }
     }
 
+    public static void throwStripe(RunnableWithEx code) throws ResourceNotFound, UnexpectedException{
+        try {
+            code.run();
+        } catch (Exception e){
+            if(e.getMessage().contains("resource_missing"))
+                throw new ResourceNotFound(e.getMessage(), e);
+            else
+                throw new UnexpectedException(e);
+        }
+    }
+    
+    public static void throwPayPal(RunnableWithEx code) throws ResourceNotFound, UnexpectedException{
+        try {
+            code.run();
+        } catch (Exception e){
+            if(e.getMessage().contains("RESOURCE_NOT_FOUND"))
+                throw new ResourceNotFound(e.getMessage(), e);
+            else
+                throw new UnexpectedException(e);
+        }
+    }
+
     /**
      * @see #refundPayments(List, Consumer)
      */
-    public static void refundPayment(Payment payment) throws Exception {
+    public static void refundPayment(Payment payment) throws  WrongArgException, UnexpectedException, ResourceNotFound, IOException, HttpErrorException {
         refundPayments(payment);
     }
 
     /**
      * @see #refundPayments(List, Consumer)
      */
-    public static void refundPayments(Payment... payments) throws Exception {
+    public static void refundPayments(Payment... payments) throws  WrongArgException, UnexpectedException, ResourceNotFound, IOException, HttpErrorException {
         List<Payment> list = new ArrayList<>(payments.length);
         Collections.addAll(list, payments);
         refundPayments(list, null);
@@ -1163,37 +1188,39 @@ public final class PayHook {
      *
      * @param payments        must contain only payments that have the same {@link PaymentProcessor}, and the same {@link Payment#url}.
      * @param onRefundPayment can be null. Executed for each payment when its refund webhook event was received.
-     * @throws Exception if the provided payments list has one or more payments with different {@link PaymentProcessor}s or
+     * @ if the provided payments list has one or more payments with different {@link PaymentProcessor}s or
      *                   {@link Payment#url}.
      * @see #receiveRefund(long, List)
      */
-    public static void refundPayments(List<Payment> payments, Consumer<Payment> onRefundPayment) throws Exception {
+    public static void refundPayments(List<Payment> payments, Consumer<Payment> onRefundPayment) throws WrongArgException, ResourceNotFound, IOException, HttpErrorException,  UnexpectedException {
         long now = System.currentTimeMillis();
         Payment firstPayment = payments.get(0);
         PaymentProcessor processor = firstPayment.getPaymentProcessor();
         for (Payment p : payments) {
             if (p.getPaymentProcessor() != processor)
-                throw new Exception("All provided payments must have the same payment processor! " + processor + "!=" + p.getPaymentProcessor());
+                throw new WrongArgException("All provided payments must have the same payment processor! " + processor + "!=" + p.getPaymentProcessor());
         }
         if (firstPayment.isRecurring()) { // SUBSCRIPTIONS
             if (firstPayment.isPayPalSupported()) {
                 for (Payment p : payments) {
                     if (!Objects.equals(firstPayment.paypalSubscriptionId, p.paypalSubscriptionId))
-                        throw new Exception("All provided payments must have the same id! Failed at: " + p);
+                        throw new WrongArgException("All provided payments must have the same id! Failed at: " + p);
                     paypalUtils.refundSubscription(paypalV2, p.paypalSubscriptionId, p.timestampCreated,
                             new Converter().toPayPalMoney(p.currency, p.charge), "Refund for subscription: " + p.productName);
                 }
             } else if (firstPayment.isStripeSupported()) {
                 for (Payment p : payments) {
                     if (!Objects.equals(firstPayment.stripeSubscriptionId, p.stripeSubscriptionId))
-                        throw new Exception("All provided payments must have the same id! Failed at: " + p);
-                    Refund.create(new RefundCreateParams.Builder()
-                            .setAmount(p.charge)
-                            .setPaymentIntent(firstPayment.stripePaymentIntentId)
-                            .build());
+                        throw new WrongArgException("All provided payments must have the same id! Failed at: " + p);
+                    throwStripe(() -> {
+                        Refund.create(new RefundCreateParams.Builder()
+                                .setAmount(p.charge)
+                                .setPaymentIntent(firstPayment.stripePaymentIntentId)
+                                .build());
+                    });
                 }
             } else
-                throw new IllegalArgumentException("Unknown payment processor: " + firstPayment.getPaymentProcessor());
+                throw new WrongArgException("Unknown payment processor: " + firstPayment.getPaymentProcessor());
             // TODO ADD NEW PAYMENT PROCESSOR
 
         } else { // ONE TIME PAYMENT AKA AN ORDER OF ONE OR MULTIPLE PRODUCTS
@@ -1202,7 +1229,7 @@ public final class PayHook {
                 long totalCharge = 0;
                 for (Payment p : payments) {
                     if (!Objects.equals(firstPayment.paypalOrderId, p.paypalOrderId))
-                        throw new Exception("All provided payments must have the same id! Failed at: " + p);
+                        throw new WrongArgException("All provided payments must have the same id! Failed at: " + p);
                     totalCharge += p.charge;
                     reason += "  " + p.productQuantity + "x " + p.productName;
                 }
@@ -1210,19 +1237,21 @@ public final class PayHook {
                         new Converter().toPayPalMoney(firstPayment.currency, totalCharge), reason);
 
             } else if (firstPayment.isStripeSupported()) {
-                long totalCharge = 0;
-                for (Payment p : payments) {
-                    if (!Objects.equals(firstPayment.stripePaymentIntentId, p.stripePaymentIntentId))
-                        throw new Exception("All provided payments must have the same id! Failed at: " + p);
-                    totalCharge += p.charge;
-                }
-                Refund.create(new RefundCreateParams.Builder()
-                        .setAmount(totalCharge)
-                        .setPaymentIntent(firstPayment.stripePaymentIntentId)
-                        .build());
+                throwStripe(() -> {
+                    long totalCharge = 0;
+                    for (Payment p : payments) {
+                        if (!Objects.equals(firstPayment.stripePaymentIntentId, p.stripePaymentIntentId))
+                            throw new WrongArgException("All provided payments must have the same id! Failed at: " + p);
+                        totalCharge += p.charge;
+                    }
+                    Refund.create(new RefundCreateParams.Builder()
+                            .setAmount(totalCharge)
+                            .setPaymentIntent(firstPayment.stripePaymentIntentId)
+                            .build());
+                });
 
             } else
-                throw new IllegalArgumentException("Unknown payment processor: " + firstPayment.getPaymentProcessor());
+                throw new WrongArgException("Unknown payment processor: " + firstPayment.getPaymentProcessor());
             // TODO ADD NEW PAYMENT PROCESSOR
         }
 

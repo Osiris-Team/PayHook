@@ -11,6 +11,7 @@ package com.osiris.payhook.paypal;
 import com.google.gson.*;
 import com.osiris.jlib.json.exceptions.HttpErrorException;
 import com.osiris.jlib.json.exceptions.WrongJsonTypeException;
+import com.osiris.payhook.exceptions.ResourceNotFound;
 import okhttp3.*;
 
 import java.io.IOException;
@@ -26,7 +27,7 @@ public class UtilsPayPalJson {
     public static MediaType JSON = MediaType.get("application/json; charset=utf-8");
     public static OkHttpClient CLIENT = new OkHttpClient();
 
-    public JsonElement jsonFromUrl(String requestMethod, String url, JsonElement elementToSend, PayPalUtils payPalUtils, Integer... successCodes) throws IOException, HttpErrorException {
+    public JsonElement jsonFromUrl(String requestMethod, String url, JsonElement elementToSend, PayPalUtils payPalUtils, Integer... successCodes) throws IOException, HttpErrorException, ResourceNotFound {
         Request.Builder requestBuilder = new Request.Builder()
                 .url(url)
                 .header("User-Agent", "PayHook")
@@ -46,33 +47,37 @@ public class UtilsPayPalJson {
                 if (body == null) return null;
                 else return JsonParser.parseString(body.string());
             } else {
-                throw new HttpErrorException(code, null, "\nurl: " + url + "\ncode: "+code+" \nmessage: " + response.message() + "\njson: \n"
-                        + (body != null ? body.string() : ""));
+                String msg = "\nurl: " + url + "\ncode: "+code+" \nmessage: " + response.message() + "\njson: \n"
+                        + (body != null ? body.string() : "");
+                if(msg.contains("RESOURCE_NOT_FOUND"))
+                    throw new ResourceNotFound(msg);
+                else
+                    throw new HttpErrorException(code, null, msg);
             }
         }
     }
 
-    public JsonElement postJsonAndGetResponse(String url, JsonElement element, PayPalUtils context) throws IOException, HttpErrorException {
+    public JsonElement postJsonAndGetResponse(String url, JsonElement element, PayPalUtils context) throws IOException, HttpErrorException, ResourceNotFound {
         return jsonFromUrl("POST", url, element, context, (Integer[]) null);
     }
 
-    public JsonElement postJsonAndGetResponse(String url, JsonElement element, PayPalUtils context, Integer... successCodes) throws IOException, HttpErrorException {
+    public JsonElement postJsonAndGetResponse(String url, JsonElement element, PayPalUtils context, Integer... successCodes) throws IOException, HttpErrorException, ResourceNotFound {
         return jsonFromUrl("POST", url, element, context, successCodes);
     }
 
-    public JsonElement patchJsonAndGetResponse(String url, JsonElement element, PayPalUtils context) throws IOException, HttpErrorException {
+    public JsonElement patchJsonAndGetResponse(String url, JsonElement element, PayPalUtils context) throws IOException, HttpErrorException, ResourceNotFound {
         return jsonFromUrl("PATCH", url, element, context, (Integer[]) null);
     }
 
-    public JsonElement patchJsonAndGetResponse(String url, JsonElement element, PayPalUtils context, Integer... successCodes) throws IOException, HttpErrorException {
+    public JsonElement patchJsonAndGetResponse(String url, JsonElement element, PayPalUtils context, Integer... successCodes) throws IOException, HttpErrorException, ResourceNotFound {
         return jsonFromUrl("PATCH", url, element, context, successCodes);
     }
 
-    public JsonElement deleteAndGetResponse(String url, PayPalUtils context) throws IOException, HttpErrorException {
+    public JsonElement deleteAndGetResponse(String url, PayPalUtils context) throws IOException, HttpErrorException, ResourceNotFound {
         return jsonFromUrl("DELETE", url, null, context, 204);
     }
 
-    public JsonElement deleteAndGetResponse(String url, PayPalUtils context, Integer... successCodes) throws IOException, HttpErrorException {
+    public JsonElement deleteAndGetResponse(String url, PayPalUtils context, Integer... successCodes) throws IOException, HttpErrorException, ResourceNotFound {
         return jsonFromUrl("DELETE", url, null, context, successCodes);
     }
 
@@ -83,11 +88,11 @@ public class UtilsPayPalJson {
      * @return JsonElement
      * @throws Exception When status code other than 200.
      */
-    public JsonElement getJsonElement(String input_url, PayPalUtils context) throws IOException, HttpErrorException {
+    public JsonElement getJsonElement(String input_url, PayPalUtils context) throws IOException, HttpErrorException, ResourceNotFound {
         return jsonFromUrl("GET", input_url, null, context, (Integer[]) null);
     }
 
-    public JsonArray getJsonArray(String url, PayPalUtils context) throws IOException, HttpErrorException, WrongJsonTypeException {
+    public JsonArray getJsonArray(String url, PayPalUtils context) throws IOException, HttpErrorException, WrongJsonTypeException, ResourceNotFound {
         JsonElement element = getJsonElement(url, context);
         if (element != null && element.isJsonArray()) {
             return element.getAsJsonArray();
@@ -102,7 +107,7 @@ public class UtilsPayPalJson {
      * @param url The url where to find the json file.
      * @return A list with JsonObjects or null if there was a error with the url.
      */
-    public List<JsonObject> getJsonArrayAsList(String url, PayPalUtils context) throws IOException, HttpErrorException, WrongJsonTypeException {
+    public List<JsonObject> getJsonArrayAsList(String url, PayPalUtils context) throws IOException, HttpErrorException, WrongJsonTypeException, ResourceNotFound {
         List<JsonObject> objectList = new ArrayList<>();
         JsonElement element = getJsonElement(url, context);
         if (element != null && element.isJsonArray()) {
@@ -123,7 +128,7 @@ public class UtilsPayPalJson {
      * @param url The url where to find the json file.
      * @return A JsonObject or null if there was a error with the url.
      */
-    public JsonObject getJsonObject(String url, PayPalUtils context) throws IOException, HttpErrorException, WrongJsonTypeException {
+    public JsonObject getJsonObject(String url, PayPalUtils context) throws IOException, HttpErrorException, WrongJsonTypeException, ResourceNotFound {
         JsonElement element = getJsonElement(url, context);
         if (element != null && element.isJsonObject()) {
             return element.getAsJsonObject();

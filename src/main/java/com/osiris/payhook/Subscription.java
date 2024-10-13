@@ -1,9 +1,14 @@
 package com.osiris.payhook;
 
+import com.osiris.jlib.json.exceptions.HttpErrorException;
 import com.osiris.jsqlgen.payhook.Payment;
+import com.osiris.payhook.exceptions.ResourceNotFound;
+import com.osiris.payhook.exceptions.UnexpectedException;
+import com.osiris.payhook.exceptions.WrongArgException;
 import com.osiris.payhook.utils.Converter;
 import com.osiris.payhook.utils.UtilsTime;
 
+import java.io.IOException;
 import java.util.*;
 
 public class Subscription {
@@ -75,7 +80,7 @@ public class Subscription {
         return this;
     }
 
-    public Subscription cancel() throws Exception {
+    public Subscription cancel() throws WrongArgException, UnexpectedException, ResourceNotFound, IOException, HttpErrorException {
         Payment lastPayment = getLastPayment();
         PayHook.cancelPayment(lastPayment);
         return this;

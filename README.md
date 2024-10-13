@@ -267,6 +267,8 @@ or integrate it into your Java app by adding it as a dependency via [Maven/Gradl
   timeouts for example.
   Also limit the maximum allowed size of a webhook event to avoid sending large amounts
   of data to the API.
+- The PayHook functions are very powerful thus there is a lot that can go wrong.
+We try our best to resolve most issues, however this isn't always possible thus please try to handle all exceptions.
 
 ```java
 package com.osiris.payhook;

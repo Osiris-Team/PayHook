@@ -1,19 +1,26 @@
 package com.osiris.payhook.stripe;
 
 import com.google.gson.JsonSyntaxException;
+import com.osiris.jlib.json.exceptions.HttpErrorException;
 import com.osiris.jsqlgen.payhook.Payment;
 import com.osiris.jsqlgen.payhook.Product;
 import com.osiris.payhook.PayHook;
 import com.osiris.payhook.PaymentProcessor;
 import com.osiris.payhook.Subscription;
+import com.osiris.payhook.exceptions.ResourceNotFound;
+import com.osiris.payhook.exceptions.UnexpectedException;
 import com.osiris.payhook.exceptions.WebHookValidationException;
+import com.osiris.payhook.exceptions.WrongArgException;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.*;
 import com.stripe.model.checkout.Session;
 import com.stripe.net.Webhook;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+
+import static com.osiris.payhook.PayHook.throwStripe;
 
 public class UtilsStripe {
 
@@ -33,7 +40,7 @@ public class UtilsStripe {
         return Webhook.constructEvent(body, sigHeader, endpointSecret);
     }
 
-    public void handleEvent(Map<String, String> header, String body, String stripeWebhookSecret) throws Exception {
+    public void handleEvent(Map<String, String> header, String body, String stripeWebhookSecret) throws WebHookValidationException, SignatureVerificationException, UnexpectedException, ResourceNotFound, WrongArgException, IOException, HttpErrorException {
         long now = System.currentTimeMillis();
         Event event = checkWebhookEvent(body, header, stripeWebhookSecret);
         if (event == null)
@@ -72,7 +79,9 @@ public class UtilsStripe {
 
                 Payment firstPayment = paymentsWithSessionId.get(0);
                 firstPayment.stripeSubscriptionId = session.getSubscription();
-                firstPayment.stripePaymentIntentId = Invoice.retrieve(com.stripe.model.Subscription.retrieve(session.getSubscription()).getLatestInvoice()).getPaymentIntent();
+                throwStripe(() -> {
+                    firstPayment.stripePaymentIntentId = Invoice.retrieve(com.stripe.model.Subscription.retrieve(session.getSubscription()).getLatestInvoice()).getPaymentIntent();
+                });
                 firstPayment.timestampAuthorized = now;
 
                 Payment.update(firstPayment);
