@@ -69,8 +69,6 @@ public class UtilsStripe {
             for (Payment p : paymentsWithSessionId) {
                 totalCharge += p.charge;
             }
-            if (totalCharge != session.getAmountTotal())
-                throw new WebHookValidationException("Received invalid webhook event (" + PaymentProcessor.STRIPE + ", expected paid amount of '" + totalCharge + "' but got '" + session.getAmountTotal() + "').");
 
             if (session.getSubscription() != null) { // Subscription was just bought
                 if (paymentsWithSessionId.size() != 1)
@@ -86,6 +84,9 @@ public class UtilsStripe {
 
                 Payment.update(firstPayment);
                 PayHook.onPaymentAuthorized.execute(firstPayment);
+                if (totalCharge != session.getAmountTotal())
+                    PayHook.onPaymentIncorrectAmount.execute(new PayHook.PaymentIncorrectEvent(PaymentProcessor.STRIPE, firstPayment, totalCharge, session.getAmountTotal()));
+
             } else { // Authorized/Completed one-time payment(s)
                 for (Payment payment : paymentsWithSessionId) {
                     if (payment.timestampAuthorized == 0) {
@@ -93,9 +94,12 @@ public class UtilsStripe {
                         payment.stripePaymentIntentId = session.getPaymentIntent();
                         Payment.update(payment);
                         PayHook.onPaymentAuthorized.execute(payment);
+                        if (totalCharge != session.getAmountTotal())
+                            PayHook.onPaymentIncorrectAmount.execute(new PayHook.PaymentIncorrectEvent(PaymentProcessor.STRIPE, payment, totalCharge, session.getAmountTotal()));
                     }
                 }
             }
+
         } else if ("invoice.created".equals(type)) {// Recurring payments
             // Return 2xx status code to auto-finalize the invoice and receive an invoice.paid event next
         } else if ("invoice.paid".equals(type)) {// Recurring payments
@@ -112,8 +116,6 @@ public class UtilsStripe {
                     "Received invalid webhook event (" + PaymentProcessor.STRIPE + ", failed to find authorized payments with stripeSubscriptionId '" + subscriptionId + "' in local database).");
             Payment lastPayment = authorizedPayments.get(authorizedPayments.size() - 1);
             Product product = Product.get(lastPayment.productId);
-            if (product.charge != invoice.getAmountPaid())
-                throw new WebHookValidationException("Received invalid webhook event (" + PaymentProcessor.STRIPE + ", expected paid amount of '" + product.charge + "' but got '" + invoice.getAmountPaid() + "').");
             Payment newPayment = lastPayment.clone();
             newPayment.id = Payment.create(lastPayment.userId, invoice.getAmountPaid(), product.currency, product.paymentInterval)
                     .id;
@@ -121,11 +123,13 @@ public class UtilsStripe {
             newPayment.charge = invoice.getAmountPaid();
             newPayment.timestampCreated = now;
             newPayment.timestampAuthorized = now;
-            newPayment.timestampRefunded = 0;
+            newPayment.timestampRefunded = 0L;
             newPayment.timestampExpires = now + 100000;
-            newPayment.timestampCancelled = 0;
+            newPayment.timestampCancelled = 0L;
             Payment.add(newPayment);
             PayHook.onPaymentAuthorized.execute(newPayment);
+            if (product.charge != invoice.getAmountPaid())
+                PayHook.onPaymentIncorrectAmount.execute(new PayHook.PaymentIncorrectEvent(PaymentProcessor.STRIPE, newPayment, product.charge, invoice.getAmountPaid()));
         } else if ("customer.subscription.deleted".equals(type)) {// Recurring payments
             com.stripe.model.Subscription subscription = (com.stripe.model.Subscription) stripeObject; // TODO check if this actually works
             List<Payment> payments = Payment.whereStripeSubscriptionId().is(subscription.getId()).get();

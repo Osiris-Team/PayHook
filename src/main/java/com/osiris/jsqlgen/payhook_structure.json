@@ -2,54 +2,66 @@
   "name": "payhook",
   "tables": [
     {
+      "id": 1,
       "name": "Product",
       "columns": [
         {
+          "id": 2,
           "name": "id",
           "nameQuoted": "`id`",
-          "definition": "INT NOT NULL PRIMARY KEY"
+          "definition": "INT AUTO_INCREMENT NOT NULL PRIMARY KEY"
         },
         {
+          "id": 3,
           "name": "charge",
           "nameQuoted": "`charge`",
-          "definition": "BIGINT NOT NULL"
+          "definition": "BIGINT NOT NULL",
+          "comment": ""
         },
         {
+          "id": 4,
           "name": "currency",
           "nameQuoted": "`currency`",
           "definition": "CHAR(3) NOT NULL"
         },
         {
+          "id": 5,
           "name": "name",
           "nameQuoted": "`name`",
           "definition": "TEXT(65532) NOT NULL"
         },
         {
+          "id": 6,
           "name": "description",
           "nameQuoted": "`description`",
           "definition": "TEXT(65532) NOT NULL"
         },
         {
-          "name": "paymentInterval",
-          "nameQuoted": "`paymentInterval`",
-          "definition": "INT NOT NULL"
-        },
-        {
+          "id": 8,
           "name": "paypalProductId",
           "nameQuoted": "`paypalProductId`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
+          "id": 7,
+          "name": "paymentInterval",
+          "nameQuoted": "`paymentInterval`",
+          "definition": "INT NOT NULL"
+        },
+        {
+          "id": 9,
           "name": "paypalPlanId",
           "nameQuoted": "`paypalPlanId`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
+          "id": 10,
           "name": "stripeProductId",
           "nameQuoted": "`stripeProductId`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
+          "id": 11,
           "name": "stripePriceId",
           "nameQuoted": "`stripePriceId`",
           "definition": "TEXT(65532) DEFAULT NULL"
@@ -57,108 +69,207 @@
       ],
       "isDebug": false,
       "isNoExceptions": true,
-      "isCache": false
+      "isCache": false,
+      "isVaadinFlowUI": false,
+      "changes": [
+        {
+          "oldTableName": "Product",
+          "newTableName": "Product",
+          "oldColumnNamesIds": [],
+          "oldColumnNames": [],
+          "newColumnNames": [],
+          "newColumnNames_Definitions": [],
+          "oldColumnDefinitionsIds": [],
+          "oldColumnDefinitions": [],
+          "newColumnDefinitions": [],
+          "newColumnDefinitions_Names": [],
+          "deletedColumnNames": [],
+          "addedColumnNames": [
+            "id",
+            "charge",
+            "currency",
+            "name",
+            "description",
+            "paymentInterval",
+            "paypalProductId",
+            "paypalPlanId",
+            "stripeProductId",
+            "stripePriceId"
+          ],
+          "addedColumnDefinitions": [
+            "INT NOT NULL PRIMARY KEY",
+            "BIGINT NOT NULL",
+            "CHAR(3) NOT NULL",
+            "TEXT(65532) NOT NULL",
+            "TEXT(65532) NOT NULL",
+            "INT NOT NULL",
+            "TEXT(65532) DEFAULT NULL",
+            "TEXT(65532) DEFAULT NULL",
+            "TEXT(65532) DEFAULT NULL",
+            "TEXT(65532) DEFAULT NULL"
+          ]
+        },
+        {
+          "oldTableName": "Product",
+          "newTableName": "Product",
+          "oldColumnNamesIds": [],
+          "oldColumnNames": [],
+          "newColumnNames": [],
+          "newColumnNames_Definitions": [],
+          "oldColumnDefinitionsIds": [
+            2
+          ],
+          "oldColumnDefinitions": [
+            "INT NOT NULL PRIMARY KEY"
+          ],
+          "newColumnDefinitions": [
+            "INT AUTO_INCREMENT NOT NULL PRIMARY KEY"
+          ],
+          "newColumnDefinitions_Names": [
+            "id"
+          ],
+          "deletedColumnNames": [],
+          "addedColumnNames": [],
+          "addedColumnDefinitions": []
+        }
+      ],
+      "currentChange": {
+        "oldTableName": "",
+        "newTableName": "",
+        "oldColumnNamesIds": [],
+        "oldColumnNames": [],
+        "newColumnNames": [],
+        "newColumnNames_Definitions": [],
+        "oldColumnDefinitionsIds": [],
+        "oldColumnDefinitions": [],
+        "newColumnDefinitions": [],
+        "newColumnDefinitions_Names": [],
+        "deletedColumnNames": [],
+        "addedColumnNames": [],
+        "addedColumnDefinitions": []
+      }
     },
     {
+      "id": 12,
       "name": "Payment",
       "columns": [
         {
+          "id": 13,
           "name": "id",
           "nameQuoted": "`id`",
-          "definition": "INT NOT NULL PRIMARY KEY"
+          "definition": "INT AUTO_INCREMENT NOT NULL PRIMARY KEY"
         },
         {
+          "id": 14,
           "name": "userId",
           "nameQuoted": "`userId`",
           "definition": "TEXT(65532) NOT NULL"
         },
         {
+          "id": 15,
           "name": "charge",
           "nameQuoted": "`charge`",
           "definition": "BIGINT NOT NULL",
           "comment": "The total charged amount in the smallest form of money. Example: 100 cents \u003d\u003d 1EUR.If not authorized yet, the money was not yet received.When refunded this normally is 0, or something greater on a partial refund.Note that cancelled does not mean refunded."
         },
         {
+          "id": 16,
           "name": "currency",
           "nameQuoted": "`currency`",
           "definition": "CHAR(3) NOT NULL"
         },
         {
+          "id": 17,
           "name": "interval",
           "nameQuoted": "`interval`",
           "definition": "INT NOT NULL"
         },
         {
+          "id": 18,
           "name": "url",
           "nameQuoted": "`url`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
+          "id": 19,
           "name": "productId",
           "nameQuoted": "`productId`",
           "definition": "INT DEFAULT NULL"
         },
         {
+          "id": 20,
           "name": "productName",
           "nameQuoted": "`productName`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
+          "id": 21,
           "name": "productQuantity",
           "nameQuoted": "`productQuantity`",
           "definition": "INT DEFAULT NULL"
         },
         {
+          "id": 22,
           "name": "timestampCreated",
           "nameQuoted": "`timestampCreated`",
           "definition": "BIGINT DEFAULT NULL"
         },
         {
+          "id": 23,
           "name": "timestampExpires",
           "nameQuoted": "`timestampExpires`",
           "definition": "BIGINT DEFAULT NULL"
         },
         {
+          "id": 24,
           "name": "timestampAuthorized",
           "nameQuoted": "`timestampAuthorized`",
           "definition": "BIGINT DEFAULT NULL"
         },
         {
+          "id": 25,
           "name": "timestampCancelled",
           "nameQuoted": "`timestampCancelled`",
           "definition": "BIGINT DEFAULT NULL"
         },
         {
+          "id": 26,
           "name": "timestampRefunded",
           "nameQuoted": "`timestampRefunded`",
           "definition": "BIGINT DEFAULT NULL"
         },
         {
+          "id": 27,
           "name": "stripeSessionId",
           "nameQuoted": "`stripeSessionId`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
+          "id": 28,
           "name": "stripeSubscriptionId",
           "nameQuoted": "`stripeSubscriptionId`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
+          "id": 29,
           "name": "stripePaymentIntentId",
           "nameQuoted": "`stripePaymentIntentId`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
+          "id": 30,
           "name": "paypalOrderId",
           "nameQuoted": "`paypalOrderId`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
+          "id": 31,
           "name": "paypalSubscriptionId",
           "nameQuoted": "`paypalSubscriptionId`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
+          "id": 32,
           "name": "paypalCaptureId",
           "nameQuoted": "`paypalCaptureId`",
           "definition": "TEXT(65532) DEFAULT NULL"
@@ -166,22 +277,124 @@
       ],
       "isDebug": false,
       "isNoExceptions": true,
-      "isCache": false
+      "isCache": false,
+      "isVaadinFlowUI": false,
+      "changes": [
+        {
+          "oldTableName": "Payment",
+          "newTableName": "Payment",
+          "oldColumnNamesIds": [],
+          "oldColumnNames": [],
+          "newColumnNames": [],
+          "newColumnNames_Definitions": [],
+          "oldColumnDefinitionsIds": [],
+          "oldColumnDefinitions": [],
+          "newColumnDefinitions": [],
+          "newColumnDefinitions_Names": [],
+          "deletedColumnNames": [],
+          "addedColumnNames": [
+            "id",
+            "userId",
+            "charge",
+            "currency",
+            "interval",
+            "url",
+            "productId",
+            "productName",
+            "productQuantity",
+            "timestampCreated",
+            "timestampExpires",
+            "timestampAuthorized",
+            "timestampCancelled",
+            "timestampRefunded",
+            "stripeSessionId",
+            "stripeSubscriptionId",
+            "stripePaymentIntentId",
+            "paypalOrderId",
+            "paypalSubscriptionId",
+            "paypalCaptureId"
+          ],
+          "addedColumnDefinitions": [
+            "INT NOT NULL PRIMARY KEY",
+            "TEXT(65532) NOT NULL",
+            "BIGINT NOT NULL",
+            "CHAR(3) NOT NULL",
+            "INT NOT NULL",
+            "TEXT(65532) DEFAULT NULL",
+            "INT DEFAULT NULL",
+            "TEXT(65532) DEFAULT NULL",
+            "INT DEFAULT NULL",
+            "BIGINT DEFAULT NULL",
+            "BIGINT DEFAULT NULL",
+            "BIGINT DEFAULT NULL",
+            "BIGINT DEFAULT NULL",
+            "BIGINT DEFAULT NULL",
+            "TEXT(65532) DEFAULT NULL",
+            "TEXT(65532) DEFAULT NULL",
+            "TEXT(65532) DEFAULT NULL",
+            "TEXT(65532) DEFAULT NULL",
+            "TEXT(65532) DEFAULT NULL",
+            "TEXT(65532) DEFAULT NULL"
+          ]
+        },
+        {
+          "oldTableName": "Payment",
+          "newTableName": "Payment",
+          "oldColumnNamesIds": [],
+          "oldColumnNames": [],
+          "newColumnNames": [],
+          "newColumnNames_Definitions": [],
+          "oldColumnDefinitionsIds": [
+            13
+          ],
+          "oldColumnDefinitions": [
+            "INT NOT NULL PRIMARY KEY"
+          ],
+          "newColumnDefinitions": [
+            "INT AUTO_INCREMENT NOT NULL PRIMARY KEY"
+          ],
+          "newColumnDefinitions_Names": [
+            "id"
+          ],
+          "deletedColumnNames": [],
+          "addedColumnNames": [],
+          "addedColumnDefinitions": []
+        }
+      ],
+      "currentChange": {
+        "oldTableName": "",
+        "newTableName": "",
+        "oldColumnNamesIds": [],
+        "oldColumnNames": [],
+        "newColumnNames": [],
+        "newColumnNames_Definitions": [],
+        "oldColumnDefinitionsIds": [],
+        "oldColumnDefinitions": [],
+        "newColumnDefinitions": [],
+        "newColumnDefinitions_Names": [],
+        "deletedColumnNames": [],
+        "addedColumnNames": [],
+        "addedColumnDefinitions": []
+      }
     },
     {
+      "id": 33,
       "name": "PaymentWarning",
       "columns": [
         {
+          "id": 34,
           "name": "id",
           "nameQuoted": "`id`",
-          "definition": "INT NOT NULL PRIMARY KEY"
+          "definition": "INT AUTO_INCREMENT NOT NULL PRIMARY KEY"
         },
         {
+          "id": 35,
           "name": "paymentId",
           "nameQuoted": "`paymentId`",
           "definition": "INT NOT NULL"
         },
         {
+          "id": 36,
           "name": "message",
           "nameQuoted": "`message`",
           "definition": "TEXT(65532) DEFAULT NULL"
@@ -189,22 +402,90 @@
       ],
       "isDebug": false,
       "isNoExceptions": true,
-      "isCache": false
+      "isCache": false,
+      "isVaadinFlowUI": false,
+      "changes": [
+        {
+          "oldTableName": "PaymentWarning",
+          "newTableName": "PaymentWarning",
+          "oldColumnNamesIds": [],
+          "oldColumnNames": [],
+          "newColumnNames": [],
+          "newColumnNames_Definitions": [],
+          "oldColumnDefinitionsIds": [],
+          "oldColumnDefinitions": [],
+          "newColumnDefinitions": [],
+          "newColumnDefinitions_Names": [],
+          "deletedColumnNames": [],
+          "addedColumnNames": [
+            "id",
+            "paymentId",
+            "message"
+          ],
+          "addedColumnDefinitions": [
+            "INT NOT NULL PRIMARY KEY",
+            "INT NOT NULL",
+            "TEXT(65532) DEFAULT NULL"
+          ]
+        },
+        {
+          "oldTableName": "PaymentWarning",
+          "newTableName": "PaymentWarning",
+          "oldColumnNamesIds": [],
+          "oldColumnNames": [],
+          "newColumnNames": [],
+          "newColumnNames_Definitions": [],
+          "oldColumnDefinitionsIds": [
+            34
+          ],
+          "oldColumnDefinitions": [
+            "INT NOT NULL PRIMARY KEY"
+          ],
+          "newColumnDefinitions": [
+            "INT AUTO_INCREMENT NOT NULL PRIMARY KEY"
+          ],
+          "newColumnDefinitions_Names": [
+            "id"
+          ],
+          "deletedColumnNames": [],
+          "addedColumnNames": [],
+          "addedColumnDefinitions": []
+        }
+      ],
+      "currentChange": {
+        "oldTableName": "",
+        "newTableName": "",
+        "oldColumnNamesIds": [],
+        "oldColumnNames": [],
+        "newColumnNames": [],
+        "newColumnNames_Definitions": [],
+        "oldColumnDefinitionsIds": [],
+        "oldColumnDefinitions": [],
+        "newColumnDefinitions": [],
+        "newColumnDefinitions_Names": [],
+        "deletedColumnNames": [],
+        "addedColumnNames": [],
+        "addedColumnDefinitions": []
+      }
     },
     {
+      "id": 37,
       "name": "PendingPaymentCancel",
       "columns": [
         {
+          "id": 38,
           "name": "id",
           "nameQuoted": "`id`",
-          "definition": "INT NOT NULL PRIMARY KEY"
+          "definition": "INT AUTO_INCREMENT NOT NULL PRIMARY KEY"
         },
         {
+          "id": 39,
           "name": "paymentId",
           "nameQuoted": "`paymentId`",
           "definition": "INT NOT NULL"
         },
         {
+          "id": 40,
           "name": "timestampCancel",
           "nameQuoted": "`timestampCancel`",
           "definition": "BIGINT NOT NULL"
@@ -212,22 +493,90 @@
       ],
       "isDebug": false,
       "isNoExceptions": true,
-      "isCache": false
+      "isCache": false,
+      "isVaadinFlowUI": false,
+      "changes": [
+        {
+          "oldTableName": "PendingPaymentCancel",
+          "newTableName": "PendingPaymentCancel",
+          "oldColumnNamesIds": [],
+          "oldColumnNames": [],
+          "newColumnNames": [],
+          "newColumnNames_Definitions": [],
+          "oldColumnDefinitionsIds": [],
+          "oldColumnDefinitions": [],
+          "newColumnDefinitions": [],
+          "newColumnDefinitions_Names": [],
+          "deletedColumnNames": [],
+          "addedColumnNames": [
+            "id",
+            "paymentId",
+            "timestampCancel"
+          ],
+          "addedColumnDefinitions": [
+            "INT NOT NULL PRIMARY KEY",
+            "INT NOT NULL",
+            "BIGINT NOT NULL"
+          ]
+        },
+        {
+          "oldTableName": "PendingPaymentCancel",
+          "newTableName": "PendingPaymentCancel",
+          "oldColumnNamesIds": [],
+          "oldColumnNames": [],
+          "newColumnNames": [],
+          "newColumnNames_Definitions": [],
+          "oldColumnDefinitionsIds": [
+            38
+          ],
+          "oldColumnDefinitions": [
+            "INT NOT NULL PRIMARY KEY"
+          ],
+          "newColumnDefinitions": [
+            "INT AUTO_INCREMENT NOT NULL PRIMARY KEY"
+          ],
+          "newColumnDefinitions_Names": [
+            "id"
+          ],
+          "deletedColumnNames": [],
+          "addedColumnNames": [],
+          "addedColumnDefinitions": []
+        }
+      ],
+      "currentChange": {
+        "oldTableName": "",
+        "newTableName": "",
+        "oldColumnNamesIds": [],
+        "oldColumnNames": [],
+        "newColumnNames": [],
+        "newColumnNames_Definitions": [],
+        "oldColumnDefinitionsIds": [],
+        "oldColumnDefinitions": [],
+        "newColumnDefinitions": [],
+        "newColumnDefinitions_Names": [],
+        "deletedColumnNames": [],
+        "addedColumnNames": [],
+        "addedColumnDefinitions": []
+      }
     },
     {
+      "id": 41,
       "name": "WebhookEndpoint",
       "columns": [
         {
+          "id": 42,
           "name": "id",
           "nameQuoted": "`id`",
-          "definition": "INT NOT NULL PRIMARY KEY"
+          "definition": "INT AUTO_INCREMENT NOT NULL PRIMARY KEY"
         },
         {
+          "id": 43,
           "name": "url",
           "nameQuoted": "`url`",
           "definition": "TEXT NOT NULL"
         },
         {
+          "id": 44,
           "name": "stripeWebhookSecret",
           "nameQuoted": "`stripeWebhookSecret`",
           "definition": "TEXT NOT NULL"
@@ -235,8 +584,74 @@
       ],
       "isDebug": false,
       "isNoExceptions": true,
-      "isCache": false
+      "isCache": false,
+      "isVaadinFlowUI": false,
+      "changes": [
+        {
+          "oldTableName": "WebhookEndpoint",
+          "newTableName": "WebhookEndpoint",
+          "oldColumnNamesIds": [],
+          "oldColumnNames": [],
+          "newColumnNames": [],
+          "newColumnNames_Definitions": [],
+          "oldColumnDefinitionsIds": [],
+          "oldColumnDefinitions": [],
+          "newColumnDefinitions": [],
+          "newColumnDefinitions_Names": [],
+          "deletedColumnNames": [],
+          "addedColumnNames": [
+            "id",
+            "url",
+            "stripeWebhookSecret"
+          ],
+          "addedColumnDefinitions": [
+            "INT NOT NULL PRIMARY KEY",
+            "TEXT NOT NULL",
+            "TEXT NOT NULL"
+          ]
+        },
+        {
+          "oldTableName": "WebhookEndpoint",
+          "newTableName": "WebhookEndpoint",
+          "oldColumnNamesIds": [],
+          "oldColumnNames": [],
+          "newColumnNames": [],
+          "newColumnNames_Definitions": [],
+          "oldColumnDefinitionsIds": [
+            42
+          ],
+          "oldColumnDefinitions": [
+            "INT NOT NULL PRIMARY KEY"
+          ],
+          "newColumnDefinitions": [
+            "INT AUTO_INCREMENT NOT NULL PRIMARY KEY"
+          ],
+          "newColumnDefinitions_Names": [
+            "id"
+          ],
+          "deletedColumnNames": [],
+          "addedColumnNames": [],
+          "addedColumnDefinitions": []
+        }
+      ],
+      "currentChange": {
+        "oldTableName": "",
+        "newTableName": "",
+        "oldColumnNamesIds": [],
+        "oldColumnNames": [],
+        "newColumnNames": [],
+        "newColumnNames_Definitions": [],
+        "oldColumnDefinitionsIds": [],
+        "oldColumnDefinitions": [],
+        "newColumnDefinitions": [],
+        "newColumnDefinitions_Names": [],
+        "deletedColumnNames": [],
+        "addedColumnNames": [],
+        "addedColumnDefinitions": []
+      }
     }
   ],
-  "javaProjectDir": "D:\\Coding\\JAVA\\PayHook"
+  "javaProjectDir": "D:\\Coding\\JAVA\\PayHook",
+  "isWithMariadb4j": false,
+  "isVersioning": true
 }

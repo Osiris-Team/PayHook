@@ -97,6 +97,47 @@ public final class PayHook {
         return obj != null && System.currentTimeMillis() - ((Long) obj) > 21600000; // 6 hours
     }, Exception::printStackTrace);
 
+    public static class PaymentIncorrectEvent{
+        public PaymentProcessor paymentProcessor;
+        public Payment payment;
+        public long expectedAmount;
+        public long actualAmount;
+
+        public PaymentIncorrectEvent(PaymentProcessor paymentProcessor, Payment payment, long expectedAmount, long actualAmount) {
+            this.paymentProcessor = paymentProcessor;
+            this.payment = payment;
+            this.expectedAmount = expectedAmount;
+            this.actualAmount = actualAmount;
+        }
+    }
+
+    /**
+     * Event triggered when the received payment amount does not match the expected product price.
+     * This may occur if the amount is higher, lower, or otherwise mismatched with the configured price.
+     * By default, logs a warning to {@code System.err} but allows custom handlers to be added.
+     *
+     * <p><strong>Important:</strong> This event should rarely occur and typically indicates edge cases such as:</p>
+     * <ul>
+     *   <li>Currency conversion discrepancies</li>
+     *   <li>Webhook timing issues (e.g., delayed notification after a price change)</li>
+     *   <li>Manual adjustments in Stripe/PayPal dashboards</li>
+     *   <li>Connected to an older product with an outdated price</li>
+     * </ul>
+     *
+     * Also note that this event runs always after {@link #onPaymentAuthorized}, meaning even if the actual amount
+     * is lower than the expected amount we authorize the payment making it a valid payment for this product.
+     * You are responsible for handling these edge cases.
+     */
+    public static final com.osiris.events.Event<PaymentIncorrectEvent> onPaymentIncorrectAmount = new com.osiris.events.Event<PaymentIncorrectEvent>().initCleaner(3600000, obj -> { // Check every hour
+        return obj != null && System.currentTimeMillis() - ((Long) obj) > 21600000; // 6 hours
+    }, Exception::printStackTrace);
+    static {
+        onPaymentIncorrectAmount.addAction(event -> {
+            System.err.println("Received invalid webhook event (" + event.paymentProcessor +
+                    ", expected paid amount of '" + event.expectedAmount + "' but got '" + event.actualAmount + "').");
+        });
+    }
+
     /**
      * How long is a stripe payment url valid?
      * It is valid as long as the stripe session is valid.
@@ -754,7 +795,7 @@ public final class PayHook {
                             (quantity * p.charge), p.currency,
                             p.paymentInterval,
                             null, p.id, p.name, quantity,
-                            now, now + stripeUrlTimeoutMs, 0, 0, 0,
+                            now, now + stripeUrlTimeoutMs, 0L, 0L, 0L,
                             null, null, null,
                             null, null, null));
                 }
@@ -816,7 +857,7 @@ public final class PayHook {
                     payments.add(Payment.create(userId,
                             (quantity * product.charge), product.currency,
                             product.paymentInterval, null,
-                            product.id, product.name, quantity, now, now + paypalUrlTimeoutMs, 0, 0, 0,
+                            product.id, product.name, quantity, now, now + paypalUrlTimeoutMs, 0L, 0L, 0L,
                             null, null, null,
                             null, null, null));
                 }
@@ -957,8 +998,6 @@ public final class PayHook {
                     }
                     Order capturedOrder = paypalUtils.captureOrder(paypalV2, orderId).result();
                     long capturedCharge = new Converter().toSmallestCurrency(capturedOrder.purchaseUnits().get(0).payments().captures().get(0).amount());
-                    if (totalCharge != capturedCharge)
-                        throw new WebHookValidationException("Received invalid webhook event (" + PaymentProcessor.PAYPAL + ", expected paid amount of '" + totalCharge + "' but got '" + capturedCharge + "').");
                     String captureId = capturedOrder.purchaseUnits().get(0).payments().captures().get(0).id();
                     for (Payment payment : payments) {
                         if (payment.timestampAuthorized == 0) {
@@ -966,6 +1005,8 @@ public final class PayHook {
                             payment.paypalCaptureId = captureId;
                             Payment.update(payment);
                             onPaymentAuthorized.execute(payment);
+                            if (totalCharge != capturedCharge)
+                                onPaymentIncorrectAmount.execute(new PaymentIncorrectEvent(PaymentProcessor.PAYPAL, payment, totalCharge, capturedCharge));
                         }
                     }
                     break;
@@ -980,8 +1021,7 @@ public final class PayHook {
                     long amountPaid = new Converter().toSmallestCurrency(moneyPaid);
                     if (firstPayment.isPending()) {
                         // First payment done on a subscription
-                        if (firstPayment.charge != amountPaid)
-                            throw new WebHookValidationException("Received invalid webhook event (" + PaymentProcessor.PAYPAL + ", expected paid amount of '" + firstPayment.charge + "' but got '" + amountPaid + "').");
+
                         /*
                         // Not necessary, capture is done automatically it seems for subscriptions
                         JsonObject capture = paypalUtils.captureSubscription(firstPayment.paypalSubscriptionId,
@@ -994,10 +1034,10 @@ public final class PayHook {
                             Payment.update(firstPayment);
                             onPaymentAuthorized.execute(firstPayment);
                         }
+                        if (firstPayment.charge != amountPaid)
+                            onPaymentIncorrectAmount.execute(new PaymentIncorrectEvent(PaymentProcessor.PAYPAL, firstPayment, firstPayment.charge, amountPaid));
                     } else { // Not the first payment
                         Product product = Product.get(firstPayment.productId);
-                        if (product.charge != amountPaid)
-                            throw new WebHookValidationException("Received invalid webhook event (" + PaymentProcessor.PAYPAL + ", expected paid amount of '" + product.charge + "' but got '" + amountPaid + "').");
                         Payment newPayment = firstPayment.clone();
                         newPayment.id = Payment.create(firstPayment.userId, amountPaid, product.currency, product.paymentInterval)
                                 .id;
@@ -1010,6 +1050,8 @@ public final class PayHook {
                         newPayment.timestampCancelled = 0;
                         Payment.add(newPayment);
                         onPaymentAuthorized.execute(newPayment);
+                        if (product.charge != amountPaid)
+                            onPaymentIncorrectAmount.execute(new PaymentIncorrectEvent(PaymentProcessor.PAYPAL, newPayment, product.charge, amountPaid));
                     }
                     break;
                 }

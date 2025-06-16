@@ -6,40 +6,73 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 /**
+Table PendingPaymentCancel with id 37 and 2 changes/version. <br>
+Structure (3 fields/columns): <br>
+- int id = INT AUTO_INCREMENT NOT NULL PRIMARY KEY <br>
+- int paymentId = INT NOT NULL <br>
+- long timestampCancel = BIGINT NOT NULL <br>
+
 Generated class by <a href="https://github.com/Osiris-Team/jSQL-Gen">jSQL-Gen</a>
-that contains static methods for fetching/updating data from the "PendingPaymentCancel" table.
+that contains static methods for fetching/updating data from the `pendingpaymentcancel` table.
 A single object/instance of this class represents a single row in the table
-and data can be accessed via its public fields. <p>
-Its not recommended to modify this class but it should be OK to add new methods to it.
+and data can be accessed via its public fields. <br>
+<br>
+You can add your own code to the bottom of this class. <br>
+Do not modify the rest of this class since those changes will be removed at regeneration.
 If modifications are really needed create a pull request directly to jSQL-Gen instead. <br>
-NO EXCEPTIONS is enabled which makes it possible to use this methods outside of try/catch blocks because SQL errors will be caught and thrown as runtime exceptions instead. <br>
+<br>
+Enabled modifiers: <br>
+- NO EXCEPTIONS is enabled which makes it possible to use this methods outside of try/catch blocks because SQL errors will be caught and thrown as runtime exceptions instead. <br>
+<br>
 */
-public class PendingPaymentCancel{
-public static java.util.concurrent.atomic.AtomicInteger idCounter = new java.util.concurrent.atomic.AtomicInteger(0);
+public class PendingPaymentCancel implements Database.Row{
+/** Limitation: Not executed in constructor, but only the create methods. */
+public static CopyOnWriteArrayList<Consumer<PendingPaymentCancel>> onCreate = new CopyOnWriteArrayList<Consumer<PendingPaymentCancel>>();
+public static CopyOnWriteArrayList<Consumer<PendingPaymentCancel>> onAdd = new CopyOnWriteArrayList<Consumer<PendingPaymentCancel>>();
+public static CopyOnWriteArrayList<Consumer<PendingPaymentCancel>> onUpdate = new CopyOnWriteArrayList<Consumer<PendingPaymentCancel>>();
+public static CopyOnWriteArrayList<Consumer<PendingPaymentCancel>> onRemove = new CopyOnWriteArrayList<Consumer<PendingPaymentCancel>>();
+
+private static boolean isEqual(PendingPaymentCancel obj1, PendingPaymentCancel obj2){ return obj1.equals(obj2) || obj1.getId() == obj2.getId(); }
+public Object getId(){return id;}
+public void setId(Object id){this.id = (int) id;}
 static {
 try{
 Connection con = Database.getCon();
 try{
 try (Statement s = con.createStatement()) {
-s.executeUpdate("CREATE TABLE IF NOT EXISTS `pendingpaymentcancel` (`id` INT NOT NULL PRIMARY KEY)");
-try{s.executeUpdate("ALTER TABLE `pendingpaymentcancel` ADD COLUMN `paymentId` INT NOT NULL");}catch(Exception ignored){}
-s.executeUpdate("ALTER TABLE `pendingpaymentcancel` MODIFY COLUMN `paymentId` INT NOT NULL");
-try{s.executeUpdate("ALTER TABLE `pendingpaymentcancel` ADD COLUMN `timestampCancel` BIGINT NOT NULL");}catch(Exception ignored){}
-s.executeUpdate("ALTER TABLE `pendingpaymentcancel` MODIFY COLUMN `timestampCancel` BIGINT NOT NULL");
+Database.TableMetaData t = Database.getTableMetaData(37);
+for (int i = t.version; i < 2; i++) {
+if(i == 0){
+if(t.steps < 1){s.executeUpdate("CREATE TABLE IF NOT EXISTS `pendingpaymentcancel` (`id` INT AUTO_INCREMENT NOT NULL PRIMARY KEY)");
+t.steps++; Database.updateTableMetaData(t);}
+if(t.steps < 2){try{s.executeUpdate("ALTER TABLE `pendingpaymentcancel` ADD COLUMN `paymentId` INT NOT NULL");}catch(Exception exAdd){if(!exAdd.getMessage().toLowerCase().contains("duplicate column")) throw exAdd;}
+t.steps++; Database.updateTableMetaData(t);}
+if(t.steps < 3){try{s.executeUpdate("ALTER TABLE `pendingpaymentcancel` ADD COLUMN `timestampCancel` BIGINT NOT NULL");}catch(Exception exAdd){if(!exAdd.getMessage().toLowerCase().contains("duplicate column")) throw exAdd;}
+t.steps++; Database.updateTableMetaData(t);}
+t.steps = 0; t.version++;
+Database.updateTableMetaData(t);
 }
-try (PreparedStatement ps = con.prepareStatement("SELECT id FROM `pendingpaymentcancel` ORDER BY id DESC LIMIT 1")) {
-ResultSet rs = ps.executeQuery();
-if (rs.next()) idCounter.set(rs.getInt(1) + 1);
+if(i == 1){
+if(t.steps < 1){t.steps++; Database.updateTableMetaData(t);}
+if(t.steps < 2){s.executeUpdate("ALTER TABLE `pendingpaymentcancel` MODIFY COLUMN `id` INT AUTO_INCREMENT NOT NULL ");
+t.steps++; Database.updateTableMetaData(t);}
+t.steps = 0; t.version++;
+Database.updateTableMetaData(t);
 }
+}
+}
+
 }
 catch(Exception e){ throw new RuntimeException(e); }
 finally {Database.freeCon(con);}
+
 }catch(Exception e){
 e.printStackTrace();
-System.err.println("Something went really wrong during table (PendingPaymentCancel) initialisation, thus the program will exit!");System.exit(1);}
+System.err.println("Something went really wrong during table (PendingPaymentCancel) initialisation, subsequent operations will fail!");}
 }
 
 /**
@@ -48,39 +81,68 @@ if you plan to add this object to the database in the future, since
 that method fetches and sets/reserves the {@link #id}.
 */
 public PendingPaymentCancel (int id, int paymentId, long timestampCancel){
+initDefaultFields();
 this.id = id;this.paymentId = paymentId;this.timestampCancel = timestampCancel;
 }
 /**
-Database field/value. Not null. <br>
+Database field/value: INT AUTO_INCREMENT NOT NULL PRIMARY KEY. <br>
 */
-public int id;
+public int id = Database.defaultInMemoryOnlyObjId;
 /**
-Database field/value. Not null. <br>
+Database field/value: INT AUTO_INCREMENT NOT NULL PRIMARY KEY. <br>
+
+Convenience builder-like setter with method-chaining.
+*/
+public PendingPaymentCancel id(int id){ this.id = id; return this;}
+/**
+Database field/value: INT NOT NULL. <br>
 */
 public int paymentId;
 /**
-Database field/value. Not null. <br>
+Database field/value: INT NOT NULL. <br>
+
+Convenience builder-like setter with method-chaining.
+*/
+public PendingPaymentCancel paymentId(int paymentId){ this.paymentId = paymentId; return this;}
+/**
+Database field/value: BIGINT NOT NULL. <br>
 */
 public long timestampCancel;
 /**
-Creates and returns an object that can be added to this table.
-Increments the id (thread-safe) and sets it for this object (basically reserves a space in the database).
-Note that the parameters of this method represent "NOT NULL" fields in the table and thus should not be null.
-Also note that this method will NOT add the object to the table.
+Database field/value: BIGINT NOT NULL. <br>
+
+Convenience builder-like setter with method-chaining.
 */
-public static PendingPaymentCancel create( int paymentId, long timestampCancel) {
-int id = idCounter.getAndIncrement();
+public PendingPaymentCancel timestampCancel(long timestampCancel){ this.timestampCancel = timestampCancel; return this;}
+/**
+Initialises the DEFAULT fields with the provided default values mentioned in the columns definition.
+*/
+protected PendingPaymentCancel initDefaultFields() {
+return this;
+}
+
+/**
+Creates and returns an object that can be added to this table. <br>
+The parameters of this method represent only the "NOT NULL" fields in the table and thus should not be null. <br>
+- Id is NOT incremented, this is handled by the database, thus id is only usable after add() / insertion. <br>
+- This method will NOT add the object to the table. <br>
+- This is useful for objects that may never be added to the table, otherwise createAndAdd() is recommended. <br>
+*/
+public static PendingPaymentCancel create(int paymentId, long timestampCancel) {
+int id = Database.defaultInMemoryOnlyObjId;
 PendingPaymentCancel obj = new PendingPaymentCancel(id, paymentId, timestampCancel);
+onCreate.forEach(code -> code.accept(obj));
 return obj;
 }
 
 /**
 Convenience method for creating and directly adding a new object to the table.
-Note that the parameters of this method represent "NOT NULL" fields in the table and thus should not be null.
+The parameters of this method represent "NOT NULL" fields in the table and thus should not be null.
 */
-public static PendingPaymentCancel createAndAdd( int paymentId, long timestampCancel)  {
-int id = idCounter.getAndIncrement();
+public static PendingPaymentCancel createAndAdd(int paymentId, long timestampCancel)  {
+int id = Database.defaultInMemoryOnlyObjId;
 PendingPaymentCancel obj = new PendingPaymentCancel(id, paymentId, timestampCancel);
+onCreate.forEach(code -> code.accept(obj));
 add(obj);
 return obj;
 }
@@ -136,28 +198,30 @@ return list;
     /**
      * See {@link #getLazy(Consumer, Consumer, int, WHERE)} for details.
      */
-    public static void getLazy(Consumer<List<PendingPaymentCancel>> onResultReceived){
-        getLazy(onResultReceived, null, 500, null);
+    public static Thread getLazy(Consumer<List<PendingPaymentCancel>> onResultReceived){
+        return getLazy(onResultReceived, null, 500, null);
     }
     /**
      * See {@link #getLazy(Consumer, Consumer, int, WHERE)} for details.
      */
-    public static void getLazy(Consumer<List<PendingPaymentCancel>> onResultReceived, int limit){
-        getLazy(onResultReceived, null, limit, null);
+    public static Thread getLazy(Consumer<List<PendingPaymentCancel>> onResultReceived, int limit){
+        return getLazy(onResultReceived, null, limit, null);
     }
     /**
      * See {@link #getLazy(Consumer, Consumer, int, WHERE)} for details.
      */
-    public static void getLazy(Consumer<List<PendingPaymentCancel>> onResultReceived, Consumer<Long> onFinish){
-        getLazy(onResultReceived, onFinish, 500, null);
+    public static Thread getLazy(Consumer<List<PendingPaymentCancel>> onResultReceived, Consumer<Long> onFinish){
+        return getLazy(onResultReceived, onFinish, 500, null);
     }
     /**
      * See {@link #getLazy(Consumer, Consumer, int, WHERE)} for details.
      */
-    public static void getLazy(Consumer<List<PendingPaymentCancel>> onResultReceived, Consumer<Long> onFinish, int limit){
-        getLazy(onResultReceived, onFinish, limit, null);
+    public static Thread getLazy(Consumer<List<PendingPaymentCancel>> onResultReceived, Consumer<Long> onFinish, int limit){
+        return getLazy(onResultReceived, onFinish, limit, null);
     }
     /**
+     * Instead of using the SQL OFFSET keyword this function uses the primary key / id (must be numeric).
+     * We do NOT use OFFSET due to performance and require a numeric id . <br>
      * Loads results lazily in a new thread. <br>
      * Add {@link Thread#sleep(long)} at the end of your onResultReceived code, to sleep between fetches.
      * @param onResultReceived can NOT be null. Gets executed until there are no results left, thus the results list is never empty.
@@ -165,8 +229,8 @@ return list;
      * @param limit the maximum amount of elements for each fetch.
      * @param where can be null. This WHERE is not allowed to contain LIMIT and should not contain order by id.
      */
-    public static void getLazy(Consumer<List<PendingPaymentCancel>> onResultReceived, Consumer<Long> onFinish, int limit, WHERE where) {
-        new Thread(() -> {
+    public static Thread getLazy(Consumer<List<PendingPaymentCancel>> onResultReceived, Consumer<Long> onFinish, int limit, WHERE where) {
+        Thread thread = new Thread(() -> {
             WHERE finalWhere;
             if(where == null) finalWhere = new WHERE("");
             else finalWhere = where;
@@ -176,18 +240,62 @@ return list;
             while(true){
                 results = whereId().biggerThan(lastId).and(finalWhere).limit(limit).get();
                 if(results.isEmpty()) break;
-                lastId = results.get(results.size() - 1).id;
+                lastId = (int) results.get(results.size() - 1).getId();
                 count += results.size();
                 onResultReceived.accept(results);
             }
             if(onFinish!=null) onFinish.accept(count);
-        }).start();
+        });
+        thread.start();
+        return thread;
     }
 
-public static int count(){ return count(null, null); }
+    /**
+     * See {@link #getLazySync(Consumer, Consumer, int, WHERE)} for details.
+     */
+    public static Thread getLazySync(Consumer<List<PendingPaymentCancel>> onResultReceived){
+        return getLazySync(onResultReceived, null, 500, null);
+    }
+    /**
+     * See {@link #getLazySync(Consumer, Consumer, int, WHERE)} for details.
+     */
+    public static Thread getLazySync(Consumer<List<PendingPaymentCancel>> onResultReceived, int limit){
+        return getLazySync(onResultReceived, null, limit, null);
+    }
+    /**
+     * See {@link #getLazySync(Consumer, Consumer, int, WHERE)} for details.
+     */
+    public static Thread getLazySync(Consumer<List<PendingPaymentCancel>> onResultReceived, Consumer<Long> onFinish){
+        return getLazySync(onResultReceived, onFinish, 500, null);
+    }
+    /**
+     * See {@link #getLazySync(Consumer, Consumer, int, WHERE)} for details.
+     */
+    public static Thread getLazySync(Consumer<List<PendingPaymentCancel>> onResultReceived, Consumer<Long> onFinish, int limit){
+        return getLazySync(onResultReceived, onFinish, limit, null);
+    }
+    /**
+     * Waits until finished, then returns. <br>     * See {@link #getLazy(Consumer, Consumer, int, WHERE)} for details.
+     */
+    public static Thread getLazySync(Consumer<List<PendingPaymentCancel>> onResultReceived, Consumer<Long> onFinish, int limit, WHERE where) {
+        Thread thread = getLazy(onResultReceived, onFinish, limit, where);
+        while(thread.isAlive()) Thread.yield();
+        return thread;
+    }
 
+
+/**
+Note that this literally counts the rows thus its extremely slow in larger tables, its recommendedto use a workaround specific to your database instead. 
+We are using this approach because its universal to all databases. 
+*/
+public static int count(){ return count(null, (Object[]) null); }
+
+/**
+Note that this literally counts the rows thus its extremely slow in larger tables, its recommendedto use a workaround specific to your database instead. 
+We are using this approach because its universal to all databases. 
+*/
 public static int count(String where, Object... whereValues)  {
-String sql = "SELECT COUNT(`id`) AS recordCount FROM `pendingpaymentcancel`" +
+String sql = "SELECT COUNT(`id`) FROM `pendingpaymentcancel`" +
 (where != null ? where : ""); 
 Connection con = Database.getCon();
 try (PreparedStatement ps = con.prepareStatement(sql)) {
@@ -197,9 +305,10 @@ Object val = whereValues[i];
 ps.setObject(i+1, val);
 }
 ResultSet rs = ps.executeQuery();
-if (rs.next()) return rs.getInt("recordCount");
+if (rs.next()) return rs.getInt(1);
 }catch(Exception e){throw new RuntimeException(e);}
-finally {Database.freeCon(con);}
+finally {Database.freeCon(con);
+}
 return 0;
 }
 
@@ -209,7 +318,7 @@ and updates all its fields.
 @throws Exception when failed to find by id or other SQL issues.
 */
 public static void update(PendingPaymentCancel obj)  {
-String sql = "UPDATE `pendingpaymentcancel` SET `id`=?,`paymentId`=?,`timestampCancel`=? WHERE id="+obj.id;
+String sql = "UPDATE `pendingpaymentcancel` SET `id`=?,`paymentId`=?,`timestampCancel`=? WHERE id="+obj.getId();
 Connection con = Database.getCon();
 try (PreparedStatement ps = con.prepareStatement(sql)) {
 ps.setInt(1, obj.id);
@@ -217,29 +326,51 @@ ps.setInt(2, obj.paymentId);
 ps.setLong(3, obj.timestampCancel);
 ps.executeUpdate();
 }catch(Exception e){throw new RuntimeException(e);}
-finally{Database.freeCon(con);}
+finally{Database.freeCon(con);
+onUpdate.forEach(code -> code.accept(obj));
+}
 }
 
 /**
 Adds the provided object to the database (note that the id is not checked for duplicates).
 */
 public static void add(PendingPaymentCancel obj)  {
-String sql = "INSERT INTO `pendingpaymentcancel` (`id`,`paymentId`,`timestampCancel`) VALUES (?,?,?)";
+String sql = "INSERT INTO `pendingpaymentcancel` (`paymentId`,`timestampCancel`) VALUES (?,?)";
 Connection con = Database.getCon();
-try (PreparedStatement ps = con.prepareStatement(sql)) {
-ps.setInt(1, obj.id);
-ps.setInt(2, obj.paymentId);
-ps.setLong(3, obj.timestampCancel);
+try (PreparedStatement ps = con.prepareStatement(sql, new String[]{"id"})) {
+ps.setInt(1, obj.paymentId);
+ps.setLong(2, obj.timestampCancel);
 ps.executeUpdate();
-}catch(Exception e){throw new RuntimeException(e);}
-finally{Database.freeCon(con);}
+    try (ResultSet generatedKeys = ps.getGeneratedKeys()) { 
+        if (generatedKeys.next()) { // Retrieve the first auto-generated ID
+            int generatedId = generatedKeys.getInt(1);
+            obj.id = generatedId;
+        } else {
+            //System.out.println("No ID generated."); This should never happen...
+        }
+    }}catch(Exception e){throw new RuntimeException(e);}
+finally{Database.freeCon(con);
+onAdd.forEach(code -> code.accept(obj));
+}
 }
 
 /**
-Deletes the provided object from the database.
+Unsets its references (sets them to -1/'') and deletes the provided object from the database.
 */
 public static void remove(PendingPaymentCancel obj)  {
-remove("WHERE id = "+obj.id);
+remove(obj, true, Database.isRemoveRefs);
+}
+/**
+ * Deletes the provided object from the database.
+ * @param unsetRefs If true, sets ids in other tables to -1/''.
+ * @param removeRefs !!! EXTREME CAUTION REQUIRED, MAJOR DATA-LOSS POSSIBLE !!! If true removes the complete obj/row(s) in all tables that reference/contain this id.
+ *                   This is recursive. It's highly recommended to call removeRefs() before instead, which allows to explicitly exclude some tables.
+*/
+public static void remove(PendingPaymentCancel obj, boolean unsetRefs, boolean removeRefs)  {
+if(unsetRefs) unsetRefs(obj);
+if(removeRefs) removeRefs(obj);
+remove("WHERE id = "+obj.getId());
+onRemove.forEach(code -> code.accept(obj));
 }
 /**
 Example: <br>
@@ -260,23 +391,50 @@ if(whereValues != null)
                 }
 ps.executeUpdate();
 }catch(Exception e){throw new RuntimeException(e);}
-finally{Database.freeCon(con);}
+finally{Database.freeCon(con);
+}
 }
 
 public static void removeAll()  {
-String sql = "DELETE FROM `pendingpaymentcancel`";
-Connection con = Database.getCon();
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.executeUpdate();
-}catch(Exception e){throw new RuntimeException(e);}
-        finally{Database.freeCon(con);}
+getLazySync(objs -> {for(PendingPaymentCancel obj : objs) {obj.remove();}});
+    }
+
+/**
+     * @see #remove(PendingPaymentCancel, boolean, boolean) 
+     */
+public static void unsetRefs(PendingPaymentCancel obj)  {
+    }
+
+/** !!! EXTREME CAUTION REQUIRED, MAJOR DATA-LOSS POSSIBLE !!!
+     * @see #remove(PendingPaymentCancel, boolean, boolean) 
+     */
+public static void removeRefs(PendingPaymentCancel obj)  {
+// Take care of direct refs and indirect refs
     }
 
 public PendingPaymentCancel clone(){
 return new PendingPaymentCancel(this.id,this.paymentId,this.timestampCancel);
 }
+public void add(){
+PendingPaymentCancel.add(this);
+}
+public void update(){
+PendingPaymentCancel.update(this);
+}
+public void remove(){
+PendingPaymentCancel.remove(this);
+}
+public void remove(boolean unsetRefs, boolean removeRefs){
+PendingPaymentCancel.remove(this, unsetRefs, removeRefs);
+}
 public String toPrintString(){
 return  ""+"id="+this.id+" "+"paymentId="+this.paymentId+" "+"timestampCancel="+this.timestampCancel+" ";
+}
+public String toMinimalPrintString(){
+return ""+this.id+"; "+this.paymentId+"; "+this.timestampCancel+"; "+"";
+}
+public boolean isOnlyInMemory(){
+return id == Database.defaultInMemoryOnlyObjId;
 }
 public static WHERE<Integer> whereId() {
 return new WHERE<Integer>("`id`");
@@ -321,6 +479,16 @@ public static class WHERE<T> {
                 return PendingPaymentCancel.get(where+orderBy+limitBuilder.toString(), whereObjects.toArray());
             else
                 return PendingPaymentCancel.get(where+orderBy+limitBuilder.toString(), (T[]) null);
+        }
+
+        /**
+         * Executes the generated SQL statement
+         * and returns the first object matching the query or null if none.
+         */
+        public PendingPaymentCancel getFirstOrNull()  {
+            List<PendingPaymentCancel> results = get();
+            if(results.isEmpty()) return null;
+            else return results.get(0);
         }
 
         /**
@@ -437,6 +605,51 @@ public static class WHERE<T> {
         public WHERE<T> like(T obj) {
             sqlBuilder.append(columnName).append(" LIKE ? ");
             whereObjects.add(obj);
+            return this;
+        }
+        /**
+         * columnName LIKE ? <br>
+         * Example: WHERE CustomerName LIKE 'a%' <br>
+         * Explanation: Finds any values that start with "a" <br>
+         * Note: Your provided obj gets turned to a string and if it already contains '_' or '%' these get escaped with '/' to ensure a correct query. <br>
+         *
+         * @see <a href="https://www.w3schools.com/mysql/mysql_like.asp">https://www.w3schools.com/mysql/mysql_like.asp</a>
+         */
+        public WHERE<T> startsWith(T obj) {
+            String s = obj.toString().replace("_", "/_").replace("%", "/%");
+            s = s + "%";
+            sqlBuilder.append(columnName).append(" LIKE ? ESCAPE '/' ");
+            whereObjects.add(s);
+            return this;
+        }
+        /**
+         * columnName LIKE ? <br>
+         * Example: WHERE CustomerName LIKE '%a' <br>
+         * Explanation: Finds any values that end with "a" <br>
+         * Note: Your provided obj gets turned to a string and if it already contains '_' or '%' these get escaped with '/' to ensure a correct query. <br>
+         *
+         * @see <a href="https://www.w3schools.com/mysql/mysql_like.asp">https://www.w3schools.com/mysql/mysql_like.asp</a>
+         */
+        public WHERE<T> endsWith(T obj) {
+            String s = obj.toString().replace("_", "/_").replace("%", "/%");
+            s = "%" + s;
+            sqlBuilder.append(columnName).append(" LIKE ? ESCAPE '/' ");
+            whereObjects.add(s);
+            return this;
+        }
+        /**
+         * columnName LIKE ? <br>
+         * Example: WHERE CustomerName LIKE '%or%' <br>
+         * Explanation: Finds any values that have "or" in any position <br>
+         * Note: Your provided obj gets turned to a string and if it already contains '_' or '%' these get escaped with '/' to ensure a correct query. <br>
+         *
+         * @see <a href="https://www.w3schools.com/mysql/mysql_like.asp">https://www.w3schools.com/mysql/mysql_like.asp</a>
+         */
+        public WHERE<T> contains(T obj) {
+            String s = obj.toString().replace("_", "/_").replace("%", "/%");
+            s = "%" + s + "%";
+            sqlBuilder.append(columnName).append(" LIKE ? ESCAPE '/' ");
+            whereObjects.add(s);
             return this;
         }
 
