@@ -30,28 +30,27 @@ public class Subscription {
 
     public static List<Subscription> getForUser(String userId) {
         //TODO ADD PAYMENT PROCESSOR
-        List<Payment> payments = Payment.get("WHERE userId=? AND (paypalSubscriptionId IS NOT NULL OR stripeSubscriptionId IS NOT NULL)"
+        List<Payment> payments = Payment.get(" WHERE userId=? AND (paypalSubscriptionId IS NOT NULL OR stripeSubscriptionId IS NOT NULL)"
                 , userId);
         return paymentsToSubscriptions(payments);
     }
 
     public static List<Subscription> get() {
         //TODO ADD PAYMENT PROCESSOR
-        List<Payment> payments = Payment.get("WHERE paypalSubscriptionId IS NOT NULL OR stripeSubscriptionId IS NOT NULL");
+        List<Payment> payments = Payment.get(" WHERE paypalSubscriptionId IS NOT NULL OR stripeSubscriptionId IS NOT NULL");
         return paymentsToSubscriptions(payments);
     }
 
     public static List<Subscription> getNotCancelled() {
-        //TODO ADD PAYMENT PROCESSOR
-        List<Payment> payments = Payment.get("WHERE (paypalSubscriptionId IS NOT NULL OR stripeSubscriptionId IS NOT NULL)" +
-                " AND timestampCancelled = 0");
-        return paymentsToSubscriptions(payments);
+        List<Subscription> subs = get();
+        subs.removeIf(Subscription::isCancelled);
+        return subs;
     }
 
     public static List<Subscription> paymentsToSubscriptions(List<Payment> payments) {
         //TODO ADD PAYMENT PROCESSOR
-        Map<String, List<Payment>> paypalSubs = new HashMap<>();
-        Map<String, List<Payment>> stripeSubs = new HashMap<>();
+        Map<String, List<Payment>> paypalSubs = new LinkedHashMap<>();
+        Map<String, List<Payment>> stripeSubs = new LinkedHashMap<>();
         for (Payment payment : payments) {
             if (payment.paypalSubscriptionId != null) {
                 List<Payment> list = paypalSubs.computeIfAbsent(payment.paypalSubscriptionId, k -> new ArrayList<>());
@@ -67,9 +66,11 @@ public class Subscription {
 
         List<Subscription> subs = new ArrayList<>();
         paypalSubs.forEach((id, listPayments) -> {
+            listPayments.sort(Comparator.comparingInt(p -> p.id));
             subs.add(new Subscription(listPayments));
         });
         stripeSubs.forEach((id, listPayments) -> {
+            listPayments.sort(Comparator.comparingInt(p -> p.id));
             subs.add(new Subscription(listPayments));
         });
         return subs;
@@ -146,7 +147,15 @@ public class Subscription {
     public long getTotalPaid() {
         long cents = 0;
         for (Payment payment : payments) {
-            cents += payment.charge;
+            cents += payment.chargePaid;
+        }
+        return cents;
+    }
+
+    public long getTotalPaidWithRefunds() {
+        long cents = 0;
+        for (Payment payment : payments) {
+            cents += payment.getChargeNet();
         }
         return cents;
     }

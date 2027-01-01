@@ -1,11 +1,8 @@
 package com.osiris.payhook;
 
-import com.github.alexdlaird.ngrok.NgrokClient;
-import com.github.alexdlaird.ngrok.conf.JavaNgrokConfig;
-import com.github.alexdlaird.ngrok.protocol.CreateTunnel;
-import com.github.alexdlaird.ngrok.protocol.Tunnel;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.osiris.NgrokCliWrapper;
 import com.osiris.dyml.Yaml;
 import com.osiris.jsqlgen.payhook.Payment;
 import com.osiris.jsqlgen.payhook.Product;
@@ -15,8 +12,8 @@ import io.muserver.*;
 
 import java.awt.*;
 import java.net.URI;
-import java.util.List;
 import java.util.*;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class MainTest {
@@ -73,11 +70,17 @@ public class MainTest {
         // Open a HTTP tunnel on the default port 80
         // <Tunnel: "http://<public_sub>.ngrok.io" -> "http://localhost:80">
         System.out.println("Starting Ngrok-Client...");
-        final NgrokClient ngrokClient = new NgrokClient.Builder()
-                .withJavaNgrokConfig(new JavaNgrokConfig.Builder().withAuthToken(ngrokAuthToken).build())
-                .build();
-        final Tunnel httpTunnel = ngrokClient.connect(new CreateTunnel.Builder().withBindTls(true).build());
-        String baseUrl = httpTunnel.getPublicUrl();
+        NgrokCliWrapper ngrok = new NgrokCliWrapper();
+        NgrokCliWrapper.Tunnel tunnel = ngrok.http(80).withAuthToken(ngrokAuthToken).start();
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            tunnel.close();
+            System.err.println("CLOSED NGROK TUNNEL!");
+        }));
+//        final NgrokClient ngrokClient = new NgrokClient.Builder()
+//                .withJavaNgrokConfig(new JavaNgrokConfig.Builder().withAuthToken(ngrokAuthToken).build())
+//                .build();
+//        final Tunnel httpTunnel = ngrokClient.connect(new CreateTunnel.Builder().withBindTls(true).build());
+        String baseUrl = tunnel.getPublicUrl();
         String stripeWebhookUrl = baseUrl + "/stripe-hook";
         String paypalWebhookUrl = baseUrl + "/paypal-hook";
         System.out.println("Public baseUrl: " + baseUrl);
@@ -220,7 +223,7 @@ public class MainTest {
                     if (payments.isEmpty())
                         System.err.println("Payment with id '" + paymentId + "' not found in database!");
                     else {
-                        PayHook.refundPayments(payments.get(0));
+                        PayHook.refundPayment(payments.get(0));
                         System.out.println("Refunded payment!");
                     }
                 } else if (command.equals("print payments")) {
@@ -289,7 +292,7 @@ public class MainTest {
                     // Code that does backend, aka important stuff does not belong here!
                     // Gets executed when the payment was authorized.
                     System.out.println("Received authorized payment for " +
-                            authorizedPayment.productName + " " + new Converter().toMoneyString(authorizedPayment.currency, authorizedPayment.charge));
+                            authorizedPayment.productName + " " + new Converter().toMoneyString(authorizedPayment.currency, authorizedPayment.chargePaid));
                 },
                 cancelledPayment -> {
                     // OPTIONAL --
@@ -297,7 +300,7 @@ public class MainTest {
                     // Code that does backend, aka important stuff does not belong here!
                     // Gets executed when the payment was cancelled.
                     System.out.println("Cancelled payment for " +
-                            cancelledPayment.productName + " " + new Converter().toMoneyString(cancelledPayment.currency, cancelledPayment.charge));
+                            cancelledPayment.productName + " " + new Converter().toMoneyString(cancelledPayment.currency, cancelledPayment.chargePaid));
                 });
 
         System.out.println("Authorize payment here: " + payment.url);

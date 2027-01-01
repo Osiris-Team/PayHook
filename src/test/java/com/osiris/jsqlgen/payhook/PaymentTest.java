@@ -14,8 +14,8 @@ class PaymentTest {
     void getSubscriptionPaymentsForUser() throws ManagedProcessException {
         DatabaseTest.init();
         Payment.whereUserId().is("test").remove();
-        Payment.createAndAdd("test", 100, "EUR", Payment.Interval.NONE);
-        Payment p = Payment.createAndAdd("test", 100, "EUR", Payment.Interval.MONTHLY);
+        Payment.createAndAdd(100, 100,0, "test", "EUR", Payment.Interval.NONE);
+        Payment p = Payment.createAndAdd(100, 100,0, "test", "EUR", Payment.Interval.MONTHLY);
         assertEquals(0, Payment.getUserSubscriptionPayments("test").size());
         p.paypalSubscriptionId = "not-null";
         Payment.update(p);
@@ -26,7 +26,7 @@ class PaymentTest {
     void getPendingPayments() throws ManagedProcessException {
         DatabaseTest.init();
         Payment.whereUserId().is("test").remove();
-        Payment p = Payment.createAndAdd("test", 100, "EUR", Payment.Interval.NONE);
+        Payment p = Payment.createAndAdd(100, 100,0, "test", "EUR", Payment.Interval.NONE);
         p.timestampCreated = now - 1000;
         Payment.update(p);
         assertEquals(1, Payment.getUserPendingPayments("test").size());
@@ -36,7 +36,7 @@ class PaymentTest {
     void getAuthorizedPayments() throws ManagedProcessException {
         DatabaseTest.init();
         Payment.whereUserId().is("test").remove();
-        Payment p = Payment.createAndAdd("test", 100, "EUR", Payment.Interval.NONE);
+        Payment p = Payment.createAndAdd(100, 100,0, "test", "EUR", Payment.Interval.NONE);
         p.timestampAuthorized = now - 1000;
         Payment.update(p);
         assertEquals(1, Payment.getUserAuthorizedPayments("test").size());
@@ -46,7 +46,7 @@ class PaymentTest {
     void getCancelledPayments() throws ManagedProcessException {
         DatabaseTest.init();
         Payment.whereUserId().is("test").remove();
-        Payment p = Payment.createAndAdd("test", 100, "EUR", Payment.Interval.NONE);
+        Payment p = Payment.createAndAdd(100, 100,0, "test", "EUR", Payment.Interval.NONE);
         p.timestampCancelled = now - 1000;
         Payment.update(p);
         assertEquals(1, Payment.getUserCancelledPayments("test").size());
@@ -56,7 +56,7 @@ class PaymentTest {
     void getRefundedPayments() throws ManagedProcessException {
         DatabaseTest.init();
         Payment.whereUserId().is("test").remove();
-        Payment p = Payment.createAndAdd("test", 100, "EUR", Payment.Interval.NONE);
+        Payment p = Payment.createAndAdd(100, 100,0, "test", "EUR", Payment.Interval.NONE);
         p.timestampRefunded = now - 1000;
         Payment.update(p);
         assertEquals(1, Payment.getUserRefundedPayments("test").size());

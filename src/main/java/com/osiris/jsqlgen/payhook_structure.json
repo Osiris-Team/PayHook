@@ -8,62 +8,52 @@
         {
           "id": 2,
           "name": "id",
-          "nameQuoted": "`id`",
           "definition": "INT AUTO_INCREMENT NOT NULL PRIMARY KEY"
         },
         {
           "id": 3,
           "name": "charge",
-          "nameQuoted": "`charge`",
           "definition": "BIGINT NOT NULL",
           "comment": ""
         },
         {
           "id": 4,
           "name": "currency",
-          "nameQuoted": "`currency`",
           "definition": "CHAR(3) NOT NULL"
         },
         {
           "id": 5,
           "name": "name",
-          "nameQuoted": "`name`",
           "definition": "TEXT(65532) NOT NULL"
         },
         {
           "id": 6,
           "name": "description",
-          "nameQuoted": "`description`",
           "definition": "TEXT(65532) NOT NULL"
         },
         {
           "id": 8,
           "name": "paypalProductId",
-          "nameQuoted": "`paypalProductId`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
           "id": 7,
           "name": "paymentInterval",
-          "nameQuoted": "`paymentInterval`",
           "definition": "INT NOT NULL"
         },
         {
           "id": 9,
           "name": "paypalPlanId",
-          "nameQuoted": "`paypalPlanId`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
           "id": 10,
           "name": "stripeProductId",
-          "nameQuoted": "`stripeProductId`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
           "id": 11,
           "name": "stripePriceId",
-          "nameQuoted": "`stripePriceId`",
           "definition": "TEXT(65532) DEFAULT NULL"
         }
       ],
@@ -156,122 +146,121 @@
         {
           "id": 13,
           "name": "id",
-          "nameQuoted": "`id`",
           "definition": "INT AUTO_INCREMENT NOT NULL PRIMARY KEY"
+        },
+        {
+          "id": 1546,
+          "name": "chargeExpected",
+          "definition": "BIGINT NOT NULL DEFAULT 0",
+          "comment": "Expected charge in smallest currency unit (e.g. cents) at creation/renewal. Immutable after creation."
+        },
+        {
+          "id": 15,
+          "name": "chargePaid",
+          "definition": "BIGINT NOT NULL DEFAULT 0",
+          "comment": "Actual charge paid in smallest currency unit (e.g. cents). 0 while pending; immutable after authorization."
+        },
+        {
+          "id": 1547,
+          "name": "chargeRefunded",
+          "definition": "BIGINT NOT NULL DEFAULT 0",
+          "comment": "Cumulative refunded amount in smallest currency unit (0 \u003c\u003d chargeRefunded \u003c\u003d chargePaid)."
         },
         {
           "id": 14,
           "name": "userId",
-          "nameQuoted": "`userId`",
           "definition": "TEXT(65532) NOT NULL"
-        },
-        {
-          "id": 15,
-          "name": "charge",
-          "nameQuoted": "`charge`",
-          "definition": "BIGINT NOT NULL",
-          "comment": "The total charged amount in the smallest form of money. Example: 100 cents \u003d\u003d 1EUR.If not authorized yet, the money was not yet received.When refunded this normally is 0, or something greater on a partial refund.Note that cancelled does not mean refunded."
         },
         {
           "id": 16,
           "name": "currency",
-          "nameQuoted": "`currency`",
           "definition": "CHAR(3) NOT NULL"
         },
         {
           "id": 17,
           "name": "interval",
-          "nameQuoted": "`interval`",
           "definition": "INT NOT NULL"
         },
         {
           "id": 18,
           "name": "url",
-          "nameQuoted": "`url`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
           "id": 19,
           "name": "productId",
-          "nameQuoted": "`productId`",
-          "definition": "INT DEFAULT NULL"
+          "definition": "INT NOT NULL DEFAULT 0",
+          "comment": ""
         },
         {
           "id": 20,
           "name": "productName",
-          "nameQuoted": "`productName`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
           "id": 21,
           "name": "productQuantity",
-          "nameQuoted": "`productQuantity`",
-          "definition": "INT DEFAULT NULL"
+          "definition": "INT NOT NULL DEFAULT 0",
+          "comment": ""
         },
         {
           "id": 22,
           "name": "timestampCreated",
-          "nameQuoted": "`timestampCreated`",
-          "definition": "BIGINT DEFAULT NULL"
+          "definition": "BIGINT NOT NULL DEFAULT 0",
+          "comment": ""
         },
         {
           "id": 23,
           "name": "timestampExpires",
-          "nameQuoted": "`timestampExpires`",
-          "definition": "BIGINT DEFAULT NULL"
+          "definition": "BIGINT NOT NULL DEFAULT 0",
+          "comment": ""
         },
         {
           "id": 24,
           "name": "timestampAuthorized",
-          "nameQuoted": "`timestampAuthorized`",
-          "definition": "BIGINT DEFAULT NULL"
+          "definition": "BIGINT NOT NULL DEFAULT 0",
+          "comment": ""
         },
         {
           "id": 25,
           "name": "timestampCancelled",
-          "nameQuoted": "`timestampCancelled`",
-          "definition": "BIGINT DEFAULT NULL"
+          "definition": "BIGINT NOT NULL DEFAULT 0",
+          "comment": ""
         },
         {
           "id": 26,
           "name": "timestampRefunded",
-          "nameQuoted": "`timestampRefunded`",
-          "definition": "BIGINT DEFAULT NULL"
+          "definition": "BIGINT NOT NULL DEFAULT 0",
+          "comment": ""
         },
         {
           "id": 27,
           "name": "stripeSessionId",
-          "nameQuoted": "`stripeSessionId`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
           "id": 28,
           "name": "stripeSubscriptionId",
-          "nameQuoted": "`stripeSubscriptionId`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
           "id": 29,
           "name": "stripePaymentIntentId",
-          "nameQuoted": "`stripePaymentIntentId`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
           "id": 30,
           "name": "paypalOrderId",
-          "nameQuoted": "`paypalOrderId`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
           "id": 31,
           "name": "paypalSubscriptionId",
-          "nameQuoted": "`paypalSubscriptionId`",
           "definition": "TEXT(65532) DEFAULT NULL"
         },
         {
           "id": 32,
           "name": "paypalCaptureId",
-          "nameQuoted": "`paypalCaptureId`",
           "definition": "TEXT(65532) DEFAULT NULL"
         }
       ],
@@ -359,6 +348,94 @@
           "deletedColumnNames": [],
           "addedColumnNames": [],
           "addedColumnDefinitions": []
+        },
+        {
+          "oldTableName": "Payment",
+          "newTableName": "Payment",
+          "oldColumnNamesIds": [
+            15
+          ],
+          "oldColumnNames": [
+            "charge"
+          ],
+          "newColumnNames": [
+            "chargePaid"
+          ],
+          "newColumnNames_Definitions": [
+            "BIGINT NOT NULL"
+          ],
+          "oldColumnDefinitionsIds": [],
+          "oldColumnDefinitions": [],
+          "newColumnDefinitions": [],
+          "newColumnDefinitions_Names": [],
+          "deletedColumnNames": [],
+          "addedColumnNames": [
+            "chargeExpected",
+            "chargeRefunded"
+          ],
+          "addedColumnDefinitions": [
+            "BIGINT NOT NULL",
+            "BIGINT NOT NULL"
+          ]
+        },
+        {
+          "oldTableName": "Payment",
+          "newTableName": "Payment",
+          "oldColumnNamesIds": [],
+          "oldColumnNames": [],
+          "newColumnNames": [],
+          "newColumnNames_Definitions": [],
+          "oldColumnDefinitionsIds": [
+            1546,
+            15,
+            1547,
+            19,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26
+          ],
+          "oldColumnDefinitions": [
+            "BIGINT NOT NULL",
+            "BIGINT NOT NULL",
+            "BIGINT NOT NULL",
+            "INT DEFAULT NULL",
+            "INT DEFAULT NULL",
+            "BIGINT DEFAULT NULL",
+            "BIGINT DEFAULT NULL",
+            "BIGINT DEFAULT NULL",
+            "BIGINT DEFAULT NULL",
+            "BIGINT DEFAULT NULL"
+          ],
+          "newColumnDefinitions": [
+            "BIGINT NOT NULL DEFAULT 0",
+            "BIGINT NOT NULL DEFAULT 0",
+            "BIGINT NOT NULL DEFAULT 0",
+            "INT NOT NULL DEFAULT 0",
+            "INT NOT NULL DEFAULT 0",
+            "BIGINT NOT NULL DEFAULT 0",
+            "BIGINT NOT NULL DEFAULT 0",
+            "BIGINT NOT NULL DEFAULT 0",
+            "BIGINT NOT NULL DEFAULT 0",
+            "BIGINT NOT NULL DEFAULT 0"
+          ],
+          "newColumnDefinitions_Names": [
+            "chargeExpected",
+            "chargePaid",
+            "chargeRefunded",
+            "productId",
+            "productQuantity",
+            "timestampCreated",
+            "timestampExpires",
+            "timestampAuthorized",
+            "timestampCancelled",
+            "timestampRefunded"
+          ],
+          "deletedColumnNames": [],
+          "addedColumnNames": [],
+          "addedColumnDefinitions": []
         }
       ],
       "currentChange": {
@@ -384,19 +461,40 @@
         {
           "id": 34,
           "name": "id",
-          "nameQuoted": "`id`",
           "definition": "INT AUTO_INCREMENT NOT NULL PRIMARY KEY"
         },
         {
           "id": 35,
           "name": "paymentId",
-          "nameQuoted": "`paymentId`",
           "definition": "INT NOT NULL"
+        },
+        {
+          "id": 1223289,
+          "name": "warningType",
+          "definition": "VARCHAR(64) NOT NULL DEFAULT \u0027AMOUNT_MISMATCH\u0027",
+          "comment": "Type of warning, e.g. AMOUNT_MISMATCH, OVERPAID, UNDERPAID, REFUND_EXCEEDS_PAID, WEBHOOK_ANOMALY."
+        },
+        {
+          "id": 1223290,
+          "name": "expectedAmount",
+          "definition": "BIGINT NOT NULL DEFAULT 0",
+          "comment": "Expected amount in smallest currency unit."
+        },
+        {
+          "id": 1223291,
+          "name": "actualAmount",
+          "definition": "BIGINT NOT NULL DEFAULT 0",
+          "comment": "Actual amount received/refunded in smallest currency unit."
+        },
+        {
+          "id": 1223292,
+          "name": "timestampCreated",
+          "definition": "BIGINT NOT NULL DEFAULT 0",
+          "comment": "Creation timestamp in epoch milliseconds."
         },
         {
           "id": 36,
           "name": "message",
-          "nameQuoted": "`message`",
           "definition": "TEXT(65532) DEFAULT NULL"
         }
       ],
@@ -450,6 +548,31 @@
           "deletedColumnNames": [],
           "addedColumnNames": [],
           "addedColumnDefinitions": []
+        },
+        {
+          "oldTableName": "PaymentWarning",
+          "newTableName": "PaymentWarning",
+          "oldColumnNamesIds": [],
+          "oldColumnNames": [],
+          "newColumnNames": [],
+          "newColumnNames_Definitions": [],
+          "oldColumnDefinitionsIds": [],
+          "oldColumnDefinitions": [],
+          "newColumnDefinitions": [],
+          "newColumnDefinitions_Names": [],
+          "deletedColumnNames": [],
+          "addedColumnNames": [
+            "warningType",
+            "expectedAmount",
+            "actualAmount",
+            "timestampCreated"
+          ],
+          "addedColumnDefinitions": [
+            "VARCHAR(64) NOT NULL DEFAULT \u0027AMOUNT_MISMATCH\u0027",
+            "BIGINT NOT NULL DEFAULT 0",
+            "BIGINT NOT NULL DEFAULT 0",
+            "BIGINT NOT NULL DEFAULT 0"
+          ]
         }
       ],
       "currentChange": {
@@ -475,19 +598,16 @@
         {
           "id": 38,
           "name": "id",
-          "nameQuoted": "`id`",
           "definition": "INT AUTO_INCREMENT NOT NULL PRIMARY KEY"
         },
         {
           "id": 39,
           "name": "paymentId",
-          "nameQuoted": "`paymentId`",
           "definition": "INT NOT NULL"
         },
         {
           "id": 40,
           "name": "timestampCancel",
-          "nameQuoted": "`timestampCancel`",
           "definition": "BIGINT NOT NULL"
         }
       ],
@@ -566,19 +686,16 @@
         {
           "id": 42,
           "name": "id",
-          "nameQuoted": "`id`",
           "definition": "INT AUTO_INCREMENT NOT NULL PRIMARY KEY"
         },
         {
           "id": 43,
           "name": "url",
-          "nameQuoted": "`url`",
           "definition": "TEXT NOT NULL"
         },
         {
           "id": 44,
           "name": "stripeWebhookSecret",
-          "nameQuoted": "`stripeWebhookSecret`",
           "definition": "TEXT NOT NULL"
         }
       ],
@@ -653,5 +770,10 @@
   ],
   "javaProjectDir": "D:\\Coding\\JAVA\\PayHook",
   "isWithMariadb4j": false,
-  "isVersioning": true
+  "isVersioning": true,
+  "nullabilityAnnotations": "NONE",
+  "isTypedIds": false,
+  "isTypedEnums": false,
+  "isGeneratedAnnotation": false,
+  "isCheckReturnValueAnnotation": false
 }

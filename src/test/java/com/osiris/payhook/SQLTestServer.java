@@ -31,18 +31,19 @@ public class SQLTestServer {
     public static SQLTestServer buildAndRun() throws ManagedProcessException {
         final String name = "test"; // MUST BE TEST, see: https://github.com/vorburger/MariaDB4j#how-java
         DBConfigurationBuilder configBuilder = DBConfigurationBuilder.newBuilder();
-        configBuilder.setPort(3306); // OR, default: setPort(0); => autom. detect free port
+        configBuilder.setPort(0); // Automatically detect a free port so local MariaDB/MySQL on 3306 never conflicts
         configBuilder.setDeletingTemporaryBaseAndDataDirsOnShutdown(false);
         configBuilder.setBaseDir(System.getProperty("user.dir") + File.separator +
                 "db" + File.separator + "base");
         configBuilder.setDataDir(System.getProperty("user.dir") + File.separator +
-                "db" + File.separator + "databases" + File.separator + File.separator + name); // just an example
+                "db" + File.separator + "databases" + File.separator + name);
         configBuilder.setLibDir(System.getProperty("user.dir") + File.separator +
                 "db" + File.separator + "libs");
 
         SQLTestServer server = new SQLTestServer(configBuilder);
+        int port = server.getServer().getConfiguration().getPort();
         server.setName(name);
-        server.setUrl("jdbc:mysql://localhost/" + name);// MUST BE TEST, see: https://github.com/vorburger/MariaDB4j#how-java
+        server.setUrl("jdbc:mysql://localhost:" + port + "/" + name);
         return server;
     }
 

@@ -4,10 +4,13 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.sql.*;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
 /**
 Auto-generated class that is used by all table classes to create connections. <br>
 It holds the database credentials (set by you at first run of jSQL-Gen).<br>
@@ -24,19 +27,39 @@ public static String username = com.osiris.payhook.PayHook.databaseUsername;
 public static String password = com.osiris.payhook.PayHook.databasePassword;
 /** 
 * False by default to ensure minimal data loss when using default remove() function.
-* If true rows containing a reference/id of the deleted row, will be deleted too.
+* If true, complete rows containing a reference/id of the deleted row, will be deleted too.
 */
 public static boolean isRemoveRefs = false;
+/** 
+* True by default to ensure no old references are kept in other rows after a removal.
+* If true rows with fields containing a reference/id of the deleted row, will be set to -1.
+* If you want almost no data loss and granular control set this to false too.
+*/
+public static boolean isUnsetRefs = true;
 /** 
 * Use synchronized on this before doing changes to it. 
 */
 public static final List<Connection> availableConnections = new ArrayList<>();
+public static final List<Consumer<TableMetaData>> beforeTableChange = new CopyOnWriteArrayList<>();
+public static final List<Consumer<TableMetaData>> afterTableChange = new CopyOnWriteArrayList<>();
 public static final int defaultInMemoryOnlyObjId = -1;
-public static final TableMetaData[] tables = new TableMetaData[]{new TableMetaData(1, 2, 0, "Product", new String[]{"id", "charge", "currency", "name", "description", "paypalProductId", "paymentInterval", "paypalPlanId", "stripeProductId", "stripePriceId"}, new String[]{"INT AUTO_INCREMENT NOT NULL PRIMARY KEY", "BIGINT NOT NULL", "CHAR(3) NOT NULL", "TEXT(65532) NOT NULL", "TEXT(65532) NOT NULL", "TEXT(65532) DEFAULT NULL", "INT NOT NULL", "TEXT(65532) DEFAULT NULL", "TEXT(65532) DEFAULT NULL", "TEXT(65532) DEFAULT NULL"}){public Class<?> getTableClass(){return Product.class;}public List<Database.Row> get(){List<Database.Row> l = new ArrayList<>(); for(Product obj : Product.get()) l.add(obj); return l;}public Database.Row get(Object id){return Product.get((int) id);}public void update(Database.Row obj){Product.update((Product)obj);}public void add(Database.Row obj){Product.add((Product)obj);}public void remove(Database.Row obj){Product.remove((Product)obj);}}, new TableMetaData(12, 2, 0, "Payment", new String[]{"id", "userId", "charge", "currency", "interval", "url", "productId", "productName", "productQuantity", "timestampCreated", "timestampExpires", "timestampAuthorized", "timestampCancelled", "timestampRefunded", "stripeSessionId", "stripeSubscriptionId", "stripePaymentIntentId", "paypalOrderId", "paypalSubscriptionId", "paypalCaptureId"}, new String[]{"INT AUTO_INCREMENT NOT NULL PRIMARY KEY", "TEXT(65532) NOT NULL", "BIGINT NOT NULL", "CHAR(3) NOT NULL", "INT NOT NULL", "TEXT(65532) DEFAULT NULL", "INT DEFAULT NULL", "TEXT(65532) DEFAULT NULL", "INT DEFAULT NULL", "BIGINT DEFAULT NULL", "BIGINT DEFAULT NULL", "BIGINT DEFAULT NULL", "BIGINT DEFAULT NULL", "BIGINT DEFAULT NULL", "TEXT(65532) DEFAULT NULL", "TEXT(65532) DEFAULT NULL", "TEXT(65532) DEFAULT NULL", "TEXT(65532) DEFAULT NULL", "TEXT(65532) DEFAULT NULL", "TEXT(65532) DEFAULT NULL"}){public Class<?> getTableClass(){return Payment.class;}public List<Database.Row> get(){List<Database.Row> l = new ArrayList<>(); for(Payment obj : Payment.get()) l.add(obj); return l;}public Database.Row get(Object id){return Payment.get((int) id);}public void update(Database.Row obj){Payment.update((Payment)obj);}public void add(Database.Row obj){Payment.add((Payment)obj);}public void remove(Database.Row obj){Payment.remove((Payment)obj);}}, new TableMetaData(33, 2, 0, "PaymentWarning", new String[]{"id", "paymentId", "message"}, new String[]{"INT AUTO_INCREMENT NOT NULL PRIMARY KEY", "INT NOT NULL", "TEXT(65532) DEFAULT NULL"}){public Class<?> getTableClass(){return PaymentWarning.class;}public List<Database.Row> get(){List<Database.Row> l = new ArrayList<>(); for(PaymentWarning obj : PaymentWarning.get()) l.add(obj); return l;}public Database.Row get(Object id){return PaymentWarning.get((int) id);}public void update(Database.Row obj){PaymentWarning.update((PaymentWarning)obj);}public void add(Database.Row obj){PaymentWarning.add((PaymentWarning)obj);}public void remove(Database.Row obj){PaymentWarning.remove((PaymentWarning)obj);}}, new TableMetaData(37, 2, 0, "PendingPaymentCancel", new String[]{"id", "paymentId", "timestampCancel"}, new String[]{"INT AUTO_INCREMENT NOT NULL PRIMARY KEY", "INT NOT NULL", "BIGINT NOT NULL"}){public Class<?> getTableClass(){return PendingPaymentCancel.class;}public List<Database.Row> get(){List<Database.Row> l = new ArrayList<>(); for(PendingPaymentCancel obj : PendingPaymentCancel.get()) l.add(obj); return l;}public Database.Row get(Object id){return PendingPaymentCancel.get((int) id);}public void update(Database.Row obj){PendingPaymentCancel.update((PendingPaymentCancel)obj);}public void add(Database.Row obj){PendingPaymentCancel.add((PendingPaymentCancel)obj);}public void remove(Database.Row obj){PendingPaymentCancel.remove((PendingPaymentCancel)obj);}}, new TableMetaData(41, 2, 0, "WebhookEndpoint", new String[]{"id", "url", "stripeWebhookSecret"}, new String[]{"INT AUTO_INCREMENT NOT NULL PRIMARY KEY", "TEXT NOT NULL", "TEXT NOT NULL"}){public Class<?> getTableClass(){return WebhookEndpoint.class;}public List<Database.Row> get(){List<Database.Row> l = new ArrayList<>(); for(WebhookEndpoint obj : WebhookEndpoint.get()) l.add(obj); return l;}public Database.Row get(Object id){return WebhookEndpoint.get((int) id);}public void update(Database.Row obj){WebhookEndpoint.update((WebhookEndpoint)obj);}public void add(Database.Row obj){WebhookEndpoint.add((WebhookEndpoint)obj);}public void remove(Database.Row obj){WebhookEndpoint.remove((WebhookEndpoint)obj);}}};
+public static TableMetaData tProduct = new TableMetaData(1, 2, 0, "Product", new String[]{"id", "charge", "currency", "name", "description", "paypalProductId", "paymentInterval", "paypalPlanId", "stripeProductId", "stripePriceId"}, new long[]{2, 3, 4, 5, 6, 8, 7, 9, 10, 11}, new String[]{"INT AUTO_INCREMENT NOT NULL PRIMARY KEY", "BIGINT NOT NULL", "CHAR(3) NOT NULL", "TEXT(65532) NOT NULL", "TEXT(65532) NOT NULL", "TEXT(65532) DEFAULT NULL", "INT NOT NULL", "TEXT(65532) DEFAULT NULL", "TEXT(65532) DEFAULT NULL", "TEXT(65532) DEFAULT NULL"}, new String[]{"", "", "", "", "", "", "", "", "", ""}){@Override public Class<?> getTableClass(){return Product.class;}@Override public List<Database.Row> get(){List<Database.Row> l = new ArrayList<>(); for(Product obj : Product.get()) l.add(obj); return l;}@Override public Database.Row get(Object id){return Product.get((int) id);}@Override public List<Database.Row> get(String where, Object... values){List<Database.Row> l = new ArrayList<>(); for(Product obj : Product.get(where, values)) l.add(obj); return l;}@Override public void update(Database.Row obj){Product.update((Product)obj);}@Override public Database.Row createWithNulls(){ return Product.create((long) 0, null, null, null, (int) 0);}@Override public void add(Database.Row obj){Product.add((Product)obj);}@Override public void remove(Database.Row obj){Product.remove((Product)obj);}}; public static TableMetaData tPayment = new TableMetaData(12, 3, 0, "Payment", new String[]{"id", "chargeExpected", "chargePaid", "chargeRefunded", "userId", "currency", "interval", "url", "productId", "productName", "productQuantity", "timestampCreated", "timestampExpires", "timestampAuthorized", "timestampCancelled", "timestampRefunded", "stripeSessionId", "stripeSubscriptionId", "stripePaymentIntentId", "paypalOrderId", "paypalSubscriptionId", "paypalCaptureId"}, new long[]{13, 1546, 15, 1547, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32}, new String[]{"INT AUTO_INCREMENT NOT NULL PRIMARY KEY", "BIGINT NOT NULL DEFAULT 0", "BIGINT NOT NULL DEFAULT 0", "BIGINT NOT NULL DEFAULT 0", "TEXT(65532) NOT NULL", "CHAR(3) NOT NULL", "INT NOT NULL", "TEXT(65532) DEFAULT NULL", "INT NOT NULL DEFAULT 0", "TEXT(65532) DEFAULT NULL", "INT NOT NULL DEFAULT 0", "BIGINT NOT NULL DEFAULT 0", "BIGINT NOT NULL DEFAULT 0", "BIGINT NOT NULL DEFAULT 0", "BIGINT NOT NULL DEFAULT 0", "BIGINT NOT NULL DEFAULT 0", "TEXT(65532) DEFAULT NULL", "TEXT(65532) DEFAULT NULL", "TEXT(65532) DEFAULT NULL", "TEXT(65532) DEFAULT NULL", "TEXT(65532) DEFAULT NULL", "TEXT(65532) DEFAULT NULL"}, new String[]{"", "Expected charge in smallest currency unit (e.g. cents) at creation/renewal. Immutable after creation.", "Actual charge paid in smallest currency unit (e.g. cents). 0 while pending; immutable after authorization.", "Cumulative refunded amount in smallest currency unit (0 <= chargeRefunded <= chargePaid).", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""}){@Override public Class<?> getTableClass(){return Payment.class;}@Override public List<Database.Row> get(){List<Database.Row> l = new ArrayList<>(); for(Payment obj : Payment.get()) l.add(obj); return l;}@Override public Database.Row get(Object id){return Payment.get((int) id);}@Override public List<Database.Row> get(String where, Object... values){List<Database.Row> l = new ArrayList<>(); for(Payment obj : Payment.get(where, values)) l.add(obj); return l;}@Override public void update(Database.Row obj){Payment.update((Payment)obj);}@Override public Database.Row createWithNulls(){ return Payment.create((long) 0, (long) 0, (long) 0, null, null, (int) 0, defaultInMemoryOnlyObjId, (int) 0, (long) 0, (long) 0, (long) 0, (long) 0, (long) 0);}@Override public void add(Database.Row obj){Payment.add((Payment)obj);}@Override public void remove(Database.Row obj){Payment.remove((Payment)obj);}}; public static TableMetaData tPaymentWarning = new TableMetaData(33, 2, 0, "PaymentWarning", new String[]{"id", "paymentId", "warningType", "expectedAmount", "actualAmount", "timestampCreated", "message"}, new long[]{34, 35, 1223289, 1223290, 1223291, 1223292, 36}, new String[]{"INT AUTO_INCREMENT NOT NULL PRIMARY KEY", "INT NOT NULL", "VARCHAR(64) NOT NULL DEFAULT 'AMOUNT_MISMATCH'", "BIGINT NOT NULL DEFAULT 0", "BIGINT NOT NULL DEFAULT 0", "BIGINT NOT NULL DEFAULT 0", "TEXT(65532) DEFAULT NULL"}, new String[]{"", "", "Type of warning, e.g. AMOUNT_MISMATCH, OVERPAID, UNDERPAID, REFUND_EXCEEDS_PAID, WEBHOOK_ANOMALY.", "Expected amount in smallest currency unit.", "Actual amount received/refunded in smallest currency unit.", "Creation timestamp in epoch milliseconds.", ""}){@Override public Class<?> getTableClass(){return PaymentWarning.class;}@Override public List<Database.Row> get(){List<Database.Row> l = new ArrayList<>(); for(PaymentWarning obj : PaymentWarning.get()) l.add(obj); return l;}@Override public Database.Row get(Object id){return PaymentWarning.get((int) id);}@Override public List<Database.Row> get(String where, Object... values){List<Database.Row> l = new ArrayList<>(); for(PaymentWarning obj : PaymentWarning.get(where, values)) l.add(obj); return l;}@Override public void update(Database.Row obj){PaymentWarning.update((PaymentWarning)obj);}@Override public Database.Row createWithNulls(){ return PaymentWarning.create(defaultInMemoryOnlyObjId, null, (long) 0, (long) 0, (long) 0);}@Override public void add(Database.Row obj){PaymentWarning.add((PaymentWarning)obj);}@Override public void remove(Database.Row obj){PaymentWarning.remove((PaymentWarning)obj);}}; public static TableMetaData tPendingPaymentCancel = new TableMetaData(37, 2, 0, "PendingPaymentCancel", new String[]{"id", "paymentId", "timestampCancel"}, new long[]{38, 39, 40}, new String[]{"INT AUTO_INCREMENT NOT NULL PRIMARY KEY", "INT NOT NULL", "BIGINT NOT NULL"}, new String[]{"", "", ""}){@Override public Class<?> getTableClass(){return PendingPaymentCancel.class;}@Override public List<Database.Row> get(){List<Database.Row> l = new ArrayList<>(); for(PendingPaymentCancel obj : PendingPaymentCancel.get()) l.add(obj); return l;}@Override public Database.Row get(Object id){return PendingPaymentCancel.get((int) id);}@Override public List<Database.Row> get(String where, Object... values){List<Database.Row> l = new ArrayList<>(); for(PendingPaymentCancel obj : PendingPaymentCancel.get(where, values)) l.add(obj); return l;}@Override public void update(Database.Row obj){PendingPaymentCancel.update((PendingPaymentCancel)obj);}@Override public Database.Row createWithNulls(){ return PendingPaymentCancel.create(defaultInMemoryOnlyObjId, (long) 0);}@Override public void add(Database.Row obj){PendingPaymentCancel.add((PendingPaymentCancel)obj);}@Override public void remove(Database.Row obj){PendingPaymentCancel.remove((PendingPaymentCancel)obj);}}; public static TableMetaData tWebhookEndpoint = new TableMetaData(41, 2, 0, "WebhookEndpoint", new String[]{"id", "url", "stripeWebhookSecret"}, new long[]{42, 43, 44}, new String[]{"INT AUTO_INCREMENT NOT NULL PRIMARY KEY", "TEXT NOT NULL", "TEXT NOT NULL"}, new String[]{"", "", ""}){@Override public Class<?> getTableClass(){return WebhookEndpoint.class;}@Override public List<Database.Row> get(){List<Database.Row> l = new ArrayList<>(); for(WebhookEndpoint obj : WebhookEndpoint.get()) l.add(obj); return l;}@Override public Database.Row get(Object id){return WebhookEndpoint.get((int) id);}@Override public List<Database.Row> get(String where, Object... values){List<Database.Row> l = new ArrayList<>(); for(WebhookEndpoint obj : WebhookEndpoint.get(where, values)) l.add(obj); return l;}@Override public void update(Database.Row obj){WebhookEndpoint.update((WebhookEndpoint)obj);}@Override public Database.Row createWithNulls(){ return WebhookEndpoint.create(null, null);}@Override public void add(Database.Row obj){WebhookEndpoint.add((WebhookEndpoint)obj);}@Override public void remove(Database.Row obj){WebhookEndpoint.remove((WebhookEndpoint)obj);}}; 
+//Set table metadata references after all objects have been created
+static {tProduct.columnsRefs = new TableMetaData[]{null, null, null, null, null, null, null, null, null, null};tPayment.columnsRefs = new TableMetaData[]{null, null, null, null, null, null, null, null, tProduct, null, null, null, null, null, null, null, null, null, null, null, null, null};tPaymentWarning.columnsRefs = new TableMetaData[]{null, tPayment, null, null, null, null, null};tPendingPaymentCancel.columnsRefs = new TableMetaData[]{null, tPayment, null};tWebhookEndpoint.columnsRefs = new TableMetaData[]{null, null, null};}
+public static final TableMetaData[] tables = new TableMetaData[]{tProduct, tPayment, tPaymentWarning, tPendingPaymentCancel, tWebhookEndpoint};
 
-    static{create();} // Create database if not exists
+    static{if(url != null && rawUrl != null) create();} // Create database if configured
 
 public static void create() {
+        if (url == null && com.osiris.payhook.PayHook.databaseUrl != null) {
+            url = com.osiris.payhook.PayHook.databaseUrl;
+            rawUrl = com.osiris.payhook.PayHook.databaseRawUrl != null
+                    ? com.osiris.payhook.PayHook.databaseRawUrl
+                    : getRawDbUrlFrom(url);
+            name = com.osiris.payhook.PayHook.databaseName;
+            username = com.osiris.payhook.PayHook.databaseUsername;
+            password = com.osiris.payhook.PayHook.databasePassword;
+        }
 
         // Do the below to avoid "No suitable driver found..." exception
         String[] driversClassNames = new String[]{"com.mysql.cj.jdbc.Driver", "com.mysql.jdbc.Driver",
@@ -74,14 +97,27 @@ public static void create() {
         try (Connection c = DriverManager.getConnection(Database.url, Database.username, Database.password);
              Statement s = c.createStatement()) {
             s.executeUpdate("CREATE TABLE IF NOT EXISTS `jsqlgen_metadata` (`tableId` INT NOT NULL PRIMARY KEY)");
-            try {s.executeUpdate("ALTER TABLE `jsqlgen_metadata` ADD COLUMN `tableVersion` INT NOT NULL");} catch (Exception ignored) {}
-            try {s.executeUpdate("ALTER TABLE `jsqlgen_metadata` ADD COLUMN `steps` INT NOT NULL");} catch (Exception ignored) {}
+            try {s.executeUpdate("ALTER TABLE `jsqlgen_metadata` ADD COLUMN `tableVersion` INT NOT NULL DEFAULT 0");} catch (Exception ignored) {}
+            try {s.executeUpdate("ALTER TABLE `jsqlgen_metadata` ADD COLUMN `steps` INT NOT NULL DEFAULT 0");} catch (Exception ignored) {}
 
         } catch (SQLException e) {
             e.printStackTrace();
             System.err.println("Something went really wrong during database initialisation, program will exit.");
             System.exit(1);
         }
+    }
+
+    /**
+     * Ensures metadata table and all PayHook tables are created and migrated in dependency order.
+     * Safe to invoke multiple times (idempotent).
+     */
+    public static void migrateAll() {
+        create();
+        Product.migrate();
+        Payment.migrate();
+        PaymentWarning.migrate();
+        PendingPaymentCancel.migrate();
+        WebhookEndpoint.migrate();
     }
 
     public static Connection getCon() {
@@ -109,6 +145,18 @@ public static void create() {
     public static void freeCon(Connection connection) {
         synchronized (availableConnections){
             availableConnections.add(connection);
+        }
+    }
+
+    public static void closePooledConnections() {
+        synchronized (availableConnections) {
+            for (Connection con : availableConnections) {
+                try {
+                    con.close();
+                } catch (Exception ignored) {
+                }
+            }
+            availableConnections.clear();
         }
     }
     /**
@@ -195,12 +243,12 @@ public static void create() {
             System.exit(1);
         }
     }
-    public interface Row{
+    public interface Row<T>{
         Object getId();
-        void setId(Object id);
-        void update();
-        void add();
-        void remove();
+        T setId(Object id);
+        T update();
+        T add();
+        T remove();
         String toPrintString();
         String toMinimalPrintString();
     }
@@ -210,16 +258,24 @@ public static void create() {
         public int version;
         public int steps;
         public String name;
+/** The column names of this table. */
         public String[] columns;
+/** The internal identifiers used for each column. For example relevant to find the correct translation. */
+        public long[] columnsIds;
+/** If a column is an id referencing another table its TableMetaData object is given, otherwise null is inserted. */
+        public TableMetaData[] columnsRefs;
         public String[] definitions;
+        public String[] comments;
 
-        public TableMetaData(int id, int version, int steps, String name, String[] columns, String[] definitions) {
+        public TableMetaData(int id, int version, int steps, String name, String[] columns, long[] columnsIds, String[] definitions, String[] comments) {
             this.id = id;
             this.version = version;
             this.steps = steps;
             this.name = name;
             this.columns = columns;
+            this.columnsIds = columnsIds;
             this.definitions = definitions;
+            this.comments = comments;
         }
 
         // Implementations for the following methods are provided in the array initialisation of 'tables'
@@ -227,10 +283,44 @@ public static void create() {
         public Class<?> getTableClass(){throw new RuntimeException("Not implemented!");}
         public List<Database.Row> get(){throw new RuntimeException("Not implemented!");}
         public Database.Row get(Object id){throw new RuntimeException("Not implemented!");}
+        public List<Database.Row> get(String where, Object... values){throw new RuntimeException("Not implemented!");}
         public void update(Database.Row obj){throw new RuntimeException("Not implemented!");}
         public void add(Database.Row obj){throw new RuntimeException("Not implemented!");}
+/** Creates a row object for this table by initialising default fields if any present. Note that NOT NULL fields without default values will be initialised as null or defaultInMemoryOnlyObjId if an id field or with 0 if simply a number/decimal. */
+        public Database.Row createWithNulls(){throw new RuntimeException("Not implemented!");}
         public void remove(Database.Row obj){throw new RuntimeException("Not implemented!");}
     }
+
+// We use a custom LazyInitializingList to fetch the size and items exactly once upon first access, 
+// avoiding Vaadin's default setItems(FetchCallback, CountCallback) or setItemsWithFilterConverter,
+// because Client & Server-Side filtering seems to be break when we use those
+public static class LazyInitializingList<T> extends AbstractList<T> {
+    private List<T> internalList = null;
+    private final Supplier<List<T>> fetcher;
+
+    public LazyInitializingList(Supplier<List<T>> fetcher) {
+        this.fetcher = fetcher;
+    }
+
+    private void initialize() {
+        if (internalList == null) {
+            // This happens only once, the first time size() or get() is called
+            internalList = fetcher.get();
+        }
+    }
+
+    @Override
+    public T get(int index) {
+        initialize();
+        return internalList.get(index);
+    }
+
+    @Override
+    public int size() {
+        if(internalList == null) return 1;
+        return internalList.size();
+    }
+}
 public static class DefaultBlob implements Blob{
     private byte[] data;
 
@@ -293,4 +383,83 @@ public static class DefaultBlob implements Blob{
         return new ByteArrayInputStream(data);
     }
 }
+     /**
+     * Shared global executor service used by default across all instances.
+     * Uses a cached thread pool that creates threads on demand and reuses idle threads.
+     */
+    public static volatile ExecutorService GLOBAL_EXECUTOR = Executors.newCachedThreadPool();
+
+    /**
+     * An extension of {@link CopyOnWriteArrayList} that executes {@link #forEach(Consumer)}
+     * actions asynchronously across an {@link ExecutorService}.
+     *
+     * <p>By default, all instances share a single cached thread pool executor to minimize
+     * resource overhead and maximize thread reuse. A custom executor can also be provided
+     * per instance if isolation or specific scheduling behavior is required.</p>
+     *
+     * @param <E> the type of elements held in this collection
+     */
+    public static class AsyncCopyOnWriteArrayList<E> extends CopyOnWriteArrayList<E> {
+        public ExecutorService executor;
+
+        /**
+         * Creates an empty list using the shared {@link #GLOBAL_EXECUTOR}.
+         */
+        public AsyncCopyOnWriteArrayList() {
+            this(GLOBAL_EXECUTOR);
+        }
+
+        /**
+         * Creates a list containing the elements of the specified collection,
+         * using the shared {@link #GLOBAL_EXECUTOR}.
+         *
+         * @param c the collection of initial elements
+         */
+        public AsyncCopyOnWriteArrayList(Collection<? extends E> c) {
+            this(c, GLOBAL_EXECUTOR);
+        }
+
+        /**
+         * Creates an empty list using a custom {@link ExecutorService}.
+         *
+         * @param executor the executor to run asynchronous tasks on
+         */
+        public AsyncCopyOnWriteArrayList(ExecutorService executor) {
+            super();
+            this.executor = Objects.requireNonNull(executor, "executor must not be null");
+        }
+
+        /**
+         * Creates a list containing the elements of the specified collection,
+         * using a custom {@link ExecutorService}.
+         *
+         * @param c the collection of initial elements
+         * @param executor the executor to run asynchronous tasks on
+         */
+        public AsyncCopyOnWriteArrayList(Collection<? extends E> c, ExecutorService executor) {
+            super(c);
+            this.executor = Objects.requireNonNull(executor, "executor must not be null");
+        }
+
+        /**
+         * Performs the given action for each element of the list asynchronously.
+         * <p>
+         * A snapshot of the list is taken at the moment of invocation to maintain
+         * thread safety without blocking concurrent modifications. Each element's
+         * action is submitted as an independent task to the executor.
+         * </p>
+         *
+         * @param action The action to be performed for each element
+         */
+        @Override
+        public void forEach(Consumer<? super E> action) {
+            Objects.requireNonNull(action, "action must not be null");
+
+            // Iterating over 'this' uses COWIterator which references the array directly
+            // WITHOUT allocating/cloning a new array!
+            for (E item : this) {
+                executor.execute(() -> action.accept(item));
+            }
+        }
+    }
 }

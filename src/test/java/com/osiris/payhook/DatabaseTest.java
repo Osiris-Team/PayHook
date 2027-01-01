@@ -9,19 +9,30 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class DatabaseTest {
     private static boolean isInit = false;
+    private static SQLTestServer sharedServer;
+
     public static synchronized void init() throws ManagedProcessException {
-        if(isInit) return;
+        if (isInit) return;
         System.out.println("Starting database...");
-        SQLTestServer sqlTestServer = SQLTestServer.buildAndRun();
-        PayHook.databaseUrl = sqlTestServer.getUrl();
-        PayHook.databaseRawUrl = PayHook.databaseUrl;
+        sharedServer = SQLTestServer.buildAndRun();
+        PayHook.databaseUrl = sharedServer.getUrl();
+        PayHook.databaseRawUrl = Database.getRawDbUrlFrom(PayHook.databaseUrl);
         PayHook.databaseUsername = "root";
         PayHook.databasePassword = "";
-        PayHook.databaseName = "payhook-junit-test";
+        PayHook.databaseName = sharedServer.getName();
+        Database.url = PayHook.databaseUrl;
+        Database.rawUrl = PayHook.databaseRawUrl;
+        Database.username = PayHook.databaseUsername;
+        Database.password = PayHook.databasePassword;
+        Database.name = PayHook.databaseName;
+        Database.migrateAll();
         System.out.println("Url: " + Database.url);
         System.out.println("OK!");
         isInit = true;
+    }
 
+    public static SQLTestServer getSharedServer() {
+        return sharedServer;
     }
     @Test
     void test() throws Exception {

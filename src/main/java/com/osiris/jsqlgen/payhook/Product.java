@@ -9,7 +9,6 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 /**
@@ -39,51 +38,82 @@ Enabled modifiers: <br>
 - NO EXCEPTIONS is enabled which makes it possible to use this methods outside of try/catch blocks because SQL errors will be caught and thrown as runtime exceptions instead. <br>
 <br>
 */
-public class Product implements Database.Row{
+public class Product implements Database.Row<Product>{
+  public static final int TABLE_ID = 1;
 /** Limitation: Not executed in constructor, but only the create methods. */
-public static CopyOnWriteArrayList<Consumer<Product>> onCreate = new CopyOnWriteArrayList<Consumer<Product>>();
-public static CopyOnWriteArrayList<Consumer<Product>> onAdd = new CopyOnWriteArrayList<Consumer<Product>>();
-public static CopyOnWriteArrayList<Consumer<Product>> onUpdate = new CopyOnWriteArrayList<Consumer<Product>>();
-public static CopyOnWriteArrayList<Consumer<Product>> onRemove = new CopyOnWriteArrayList<Consumer<Product>>();
+public static Database.AsyncCopyOnWriteArrayList<Consumer<Product>> onCreate = new Database.AsyncCopyOnWriteArrayList<Consumer<Product>>();
+public static Database.AsyncCopyOnWriteArrayList<Consumer<Product>> onAdd = new Database.AsyncCopyOnWriteArrayList<Consumer<Product>>();
+public static Database.AsyncCopyOnWriteArrayList<Consumer<Product>> onBeforeAdd = new Database.AsyncCopyOnWriteArrayList<Consumer<Product>>();
+public static Database.AsyncCopyOnWriteArrayList<Consumer<Product>> onUpdate = new Database.AsyncCopyOnWriteArrayList<Consumer<Product>>();
+public static Database.AsyncCopyOnWriteArrayList<Consumer<Product>> onRemove = new Database.AsyncCopyOnWriteArrayList<Consumer<Product>>();
 
-private static boolean isEqual(Product obj1, Product obj2){ return obj1.equals(obj2) || obj1.getId() == obj2.getId(); }
+private static boolean isEqual(Product obj1, Product obj2){ return obj1.equals(obj2) || java.util.Objects.equals(obj1.getId(), obj2.getId()); }
+@Override
 public Object getId(){return id;}
-public void setId(Object id){this.id = (int) id;}
+@Override
+public Product setId(Object id){this.id = (int) id; return this;}
+public static volatile boolean isSimpleMinimalPrintString = false;
 static {
 try{
+if(Database.url != null) migrate();
+}catch(Exception e){
+e.printStackTrace();
+System.err.println("Something went really wrong during table (Product) initialisation, subsequent operations will fail!");}
+}
+
+public static void migrate() {
 Connection con = Database.getCon();
 try{
 try (Statement s = con.createStatement()) {
 Database.TableMetaData t = Database.getTableMetaData(1);
 for (int i = t.version; i < 2; i++) {
 if(i == 0){
-if(t.steps < 1){s.executeUpdate("CREATE TABLE IF NOT EXISTS `product` (`id` INT AUTO_INCREMENT NOT NULL PRIMARY KEY)");
-t.steps++; Database.updateTableMetaData(t);}
-if(t.steps < 2){try{s.executeUpdate("ALTER TABLE `product` ADD COLUMN `charge` BIGINT NOT NULL");}catch(Exception exAdd){if(!exAdd.getMessage().toLowerCase().contains("duplicate column")) throw exAdd;}
-t.steps++; Database.updateTableMetaData(t);}
-if(t.steps < 3){try{s.executeUpdate("ALTER TABLE `product` ADD COLUMN `currency` CHAR(3) NOT NULL");}catch(Exception exAdd){if(!exAdd.getMessage().toLowerCase().contains("duplicate column")) throw exAdd;}
-t.steps++; Database.updateTableMetaData(t);}
-if(t.steps < 4){try{s.executeUpdate("ALTER TABLE `product` ADD COLUMN `name` TEXT(65532) NOT NULL");}catch(Exception exAdd){if(!exAdd.getMessage().toLowerCase().contains("duplicate column")) throw exAdd;}
-t.steps++; Database.updateTableMetaData(t);}
-if(t.steps < 5){try{s.executeUpdate("ALTER TABLE `product` ADD COLUMN `description` TEXT(65532) NOT NULL");}catch(Exception exAdd){if(!exAdd.getMessage().toLowerCase().contains("duplicate column")) throw exAdd;}
-t.steps++; Database.updateTableMetaData(t);}
-if(t.steps < 6){try{s.executeUpdate("ALTER TABLE `product` ADD COLUMN `paymentInterval` INT NOT NULL");}catch(Exception exAdd){if(!exAdd.getMessage().toLowerCase().contains("duplicate column")) throw exAdd;}
-t.steps++; Database.updateTableMetaData(t);}
-if(t.steps < 7){try{s.executeUpdate("ALTER TABLE `product` ADD COLUMN `paypalProductId` TEXT(65532) DEFAULT NULL");}catch(Exception exAdd){if(!exAdd.getMessage().toLowerCase().contains("duplicate column")) throw exAdd;}
-t.steps++; Database.updateTableMetaData(t);}
-if(t.steps < 8){try{s.executeUpdate("ALTER TABLE `product` ADD COLUMN `paypalPlanId` TEXT(65532) DEFAULT NULL");}catch(Exception exAdd){if(!exAdd.getMessage().toLowerCase().contains("duplicate column")) throw exAdd;}
-t.steps++; Database.updateTableMetaData(t);}
-if(t.steps < 9){try{s.executeUpdate("ALTER TABLE `product` ADD COLUMN `stripeProductId` TEXT(65532) DEFAULT NULL");}catch(Exception exAdd){if(!exAdd.getMessage().toLowerCase().contains("duplicate column")) throw exAdd;}
-t.steps++; Database.updateTableMetaData(t);}
-if(t.steps < 10){try{s.executeUpdate("ALTER TABLE `product` ADD COLUMN `stripePriceId` TEXT(65532) DEFAULT NULL");}catch(Exception exAdd){if(!exAdd.getMessage().toLowerCase().contains("duplicate column")) throw exAdd;}
-t.steps++; Database.updateTableMetaData(t);}
+if(t.steps < 1){Database.beforeTableChange.forEach(code -> code.accept(t));
+s.executeUpdate("CREATE TABLE IF NOT EXISTS `product` (`id` INT AUTO_INCREMENT NOT NULL PRIMARY KEY)");
+t.steps++; Database.updateTableMetaData(t); Database.afterTableChange.forEach(code -> code.accept(t));}
+if(t.steps < 2){Database.beforeTableChange.forEach(code -> code.accept(t));
+try{s.executeUpdate("ALTER TABLE `product` ADD COLUMN `charge` BIGINT NOT NULL");}catch(Exception exAdd){if(exAdd.getMessage() == null || !exAdd.getMessage().toLowerCase(java.util.Locale.ROOT).contains("duplicate column")) throw exAdd;}
+t.steps++; Database.updateTableMetaData(t); Database.afterTableChange.forEach(code -> code.accept(t));}
+if(t.steps < 3){Database.beforeTableChange.forEach(code -> code.accept(t));
+try{s.executeUpdate("ALTER TABLE `product` ADD COLUMN `currency` CHAR(3) NOT NULL");}catch(Exception exAdd){if(exAdd.getMessage() == null || !exAdd.getMessage().toLowerCase(java.util.Locale.ROOT).contains("duplicate column")) throw exAdd;}
+t.steps++; Database.updateTableMetaData(t); Database.afterTableChange.forEach(code -> code.accept(t));}
+if(t.steps < 4){Database.beforeTableChange.forEach(code -> code.accept(t));
+try{s.executeUpdate("ALTER TABLE `product` ADD COLUMN `name` TEXT(65532) NOT NULL");}catch(Exception exAdd){if(exAdd.getMessage() == null || !exAdd.getMessage().toLowerCase(java.util.Locale.ROOT).contains("duplicate column")) throw exAdd;}
+t.steps++; Database.updateTableMetaData(t); Database.afterTableChange.forEach(code -> code.accept(t));}
+if(t.steps < 5){Database.beforeTableChange.forEach(code -> code.accept(t));
+try{s.executeUpdate("ALTER TABLE `product` ADD COLUMN `description` TEXT(65532) NOT NULL");}catch(Exception exAdd){if(exAdd.getMessage() == null || !exAdd.getMessage().toLowerCase(java.util.Locale.ROOT).contains("duplicate column")) throw exAdd;}
+t.steps++; Database.updateTableMetaData(t); Database.afterTableChange.forEach(code -> code.accept(t));}
+if(t.steps < 6){Database.beforeTableChange.forEach(code -> code.accept(t));
+try{s.executeUpdate("ALTER TABLE `product` ADD COLUMN `paymentInterval` INT NOT NULL");}catch(Exception exAdd){if(exAdd.getMessage() == null || !exAdd.getMessage().toLowerCase(java.util.Locale.ROOT).contains("duplicate column")) throw exAdd;}
+t.steps++; Database.updateTableMetaData(t); Database.afterTableChange.forEach(code -> code.accept(t));}
+if(t.steps < 7){Database.beforeTableChange.forEach(code -> code.accept(t));
+try{s.executeUpdate("ALTER TABLE `product` ADD COLUMN `paypalProductId` TEXT(65532) DEFAULT NULL");}catch(Exception exAdd){if(exAdd.getMessage() == null || !exAdd.getMessage().toLowerCase(java.util.Locale.ROOT).contains("duplicate column")) throw exAdd;}
+t.steps++; Database.updateTableMetaData(t); Database.afterTableChange.forEach(code -> code.accept(t));}
+if(t.steps < 8){Database.beforeTableChange.forEach(code -> code.accept(t));
+try{s.executeUpdate("ALTER TABLE `product` ADD COLUMN `paypalPlanId` TEXT(65532) DEFAULT NULL");}catch(Exception exAdd){if(exAdd.getMessage() == null || !exAdd.getMessage().toLowerCase(java.util.Locale.ROOT).contains("duplicate column")) throw exAdd;}
+t.steps++; Database.updateTableMetaData(t); Database.afterTableChange.forEach(code -> code.accept(t));}
+if(t.steps < 9){Database.beforeTableChange.forEach(code -> code.accept(t));
+try{s.executeUpdate("ALTER TABLE `product` ADD COLUMN `stripeProductId` TEXT(65532) DEFAULT NULL");}catch(Exception exAdd){if(exAdd.getMessage() == null || !exAdd.getMessage().toLowerCase(java.util.Locale.ROOT).contains("duplicate column")) throw exAdd;}
+t.steps++; Database.updateTableMetaData(t); Database.afterTableChange.forEach(code -> code.accept(t));}
+if(t.steps < 10){Database.beforeTableChange.forEach(code -> code.accept(t));
+try{s.executeUpdate("ALTER TABLE `product` ADD COLUMN `stripePriceId` TEXT(65532) DEFAULT NULL");}catch(Exception exAdd){if(exAdd.getMessage() == null || !exAdd.getMessage().toLowerCase(java.util.Locale.ROOT).contains("duplicate column")) throw exAdd;}
+t.steps++; Database.updateTableMetaData(t); Database.afterTableChange.forEach(code -> code.accept(t));}
 t.steps = 0; t.version++;
 Database.updateTableMetaData(t);
 }
 if(i == 1){
-if(t.steps < 1){t.steps++; Database.updateTableMetaData(t);}
-if(t.steps < 2){s.executeUpdate("ALTER TABLE `product` MODIFY COLUMN `id` INT AUTO_INCREMENT NOT NULL ");
-t.steps++; Database.updateTableMetaData(t);}
+if(t.steps < 1){Database.beforeTableChange.forEach(code -> code.accept(t));
+t.steps++; Database.updateTableMetaData(t); Database.afterTableChange.forEach(code -> code.accept(t));}
+if(t.steps < 2){
+Database.beforeTableChange.forEach(code -> code.accept(t));
+s.execute("SET @payhook_old_sql_mode = @@SESSION.sql_mode");
+try {
+s.execute("SET SESSION sql_mode = CONCAT_WS(',', NULLIF(@@SESSION.sql_mode, ''), 'NO_AUTO_VALUE_ON_ZERO')");
+s.executeUpdate("ALTER TABLE `product` MODIFY COLUMN `id` INT AUTO_INCREMENT NOT NULL ");
+} finally {
+s.execute("SET SESSION sql_mode = @payhook_old_sql_mode");
+}
+t.steps++; Database.updateTableMetaData(t); Database.afterTableChange.forEach(code -> code.accept(t));}
 t.steps = 0; t.version++;
 Database.updateTableMetaData(t);
 }
@@ -93,10 +123,6 @@ Database.updateTableMetaData(t);
 }
 catch(Exception e){ throw new RuntimeException(e); }
 finally {Database.freeCon(con);}
-
-}catch(Exception e){
-e.printStackTrace();
-System.err.println("Something went really wrong during table (Product) initialisation, subsequent operations will fail!");}
 }
 
 /**
@@ -248,8 +274,7 @@ Creates and returns an object that can be added to this table. <br>
 */
 public static Product create(long charge, String currency, String name, String description, String paypalProductId, int paymentInterval, String paypalPlanId, String stripeProductId, String stripePriceId)  {
 int id = Database.defaultInMemoryOnlyObjId;
-Product obj = new Product();
-obj.id=id; obj.charge=charge; obj.currency=currency; obj.name=name; obj.description=description; obj.paypalProductId=paypalProductId; obj.paymentInterval=paymentInterval; obj.paypalPlanId=paypalPlanId; obj.stripeProductId=stripeProductId; obj.stripePriceId=stripePriceId; 
+Product obj = new Product(id, charge, currency, name, description, paypalProductId, paymentInterval, paypalPlanId, stripeProductId, stripePriceId);
 onCreate.forEach(code -> code.accept(obj));
 return obj;
 }
@@ -271,8 +296,7 @@ Convenience method for creating and directly adding a new object to the table.
 */
 public static Product createAndAdd(long charge, String currency, String name, String description, String paypalProductId, int paymentInterval, String paypalPlanId, String stripeProductId, String stripePriceId)  {
 int id = Database.defaultInMemoryOnlyObjId;
-Product obj = new Product();
-obj.id=id; obj.charge=charge; obj.currency=currency; obj.name=name; obj.description=description; obj.paypalProductId=paypalProductId; obj.paymentInterval=paymentInterval; obj.paypalPlanId=paypalPlanId; obj.stripeProductId=stripeProductId; obj.stripePriceId=stripePriceId; 
+Product obj = new Product(id, charge, currency, name, description, paypalProductId, paymentInterval, paypalPlanId, stripeProductId, stripePriceId);
 onCreate.forEach(code -> code.accept(obj));
 add(obj);
 return obj;
@@ -281,7 +305,7 @@ return obj;
 /**
 @return a list containing all objects in this table.
 */
-public static List<Product> get()  {return get(null);}
+public static List<Product> get()  {return get((String) null);}
 /**
 @return object with the provided id or null if there is no object with the provided id in this table.
 @throws Exception on SQL issues.
@@ -292,6 +316,17 @@ return get("WHERE id = "+id).get(0);
 }catch(IndexOutOfBoundsException ignored){}
 catch(Exception e){throw new RuntimeException(e);}
 return null;
+}
+/**
+@return object with the provided id or empty optional if there is no object with the provided id in this table.
+@throws Exception on SQL issues.
+*/
+public static java.util.Optional<Product> getOptional(int id)  {
+try{
+return java.util.Optional.of(get("WHERE id = "+id).get(0));
+}catch(IndexOutOfBoundsException ignored){}
+catch(Exception e){throw new RuntimeException(e);}
+return java.util.Optional.empty();
 }
 /**
 Example: <br>
@@ -311,6 +346,7 @@ try (PreparedStatement ps = con.prepareStatement(sql)) {
 if(where!=null && whereValues!=null)
 for (int i = 0; i < whereValues.length; i++) {
 Object val = whereValues[i];
+if (val instanceof Enum) val = ((Enum<?>) val).name();
 ps.setObject(i+1, val);
 }
 ResultSet rs = ps.executeQuery();
@@ -367,16 +403,16 @@ return list;
      * @param limit the maximum amount of elements for each fetch.
      * @param where can be null. This WHERE is not allowed to contain LIMIT and should not contain order by id.
      */
-    public static Thread getLazy(Consumer<List<Product>> onResultReceived, Consumer<Long> onFinish, int limit, WHERE where) {
+    public static Thread getLazy(Consumer<List<Product>> onResultReceived, Consumer<Long> onFinish, int limit, WHERE<?> where) {
         Thread thread = new Thread(() -> {
-            WHERE finalWhere;
-            if(where == null) finalWhere = new WHERE("");
+            WHERE<?> finalWhere;
+            if(where == null) finalWhere = new WHERE<>("");
             else finalWhere = where;
             List<Product> results;
             int lastId = -1;
             long count = 0;
             while(true){
-                results = whereId().biggerThan(lastId).and(finalWhere).limit(limit).get();
+                results = whereId().biggerThan(lastId).and(finalWhere).and(whereId().smallestFirst()).limit(limit).get();
                 if(results.isEmpty()) break;
                 lastId = (int) results.get(results.size() - 1).getId();
                 count += results.size();
@@ -415,18 +451,39 @@ return list;
     /**
      * Waits until finished, then returns. <br>     * See {@link #getLazy(Consumer, Consumer, int, WHERE)} for details.
      */
-    public static Thread getLazySync(Consumer<List<Product>> onResultReceived, Consumer<Long> onFinish, int limit, WHERE where) {
+    public static Thread getLazySync(Consumer<List<Product>> onResultReceived, Consumer<Long> onFinish, int limit, WHERE<?> where) {
         Thread thread = getLazy(onResultReceived, onFinish, limit, where);
         while(thread.isAlive()) Thread.yield();
         return thread;
     }
 
+public static abstract class RowRef{public Database.Row<?> row;
+public Database.TableMetaData table;
+public String refFieldName;
+public RowRef(Database.Row<?> row, Database.TableMetaData table, String refFieldName){this.row = row; this.table = table; this.refFieldName = refFieldName;}
+public abstract Object getRefFieldValue();
+public abstract void setRefFieldValue(Object val);
+}
+public static class Refs{
+public Product data;
+public List<RowRef> all = new ArrayList<>();
+public List<RowRef> rows_with_same_productId_in_Payment;
+public List<RowRef> update_rows_with_same_productId_in_Payment(){ List<Payment> list = Payment.whereProductId().is(data.id).get();
+List<RowRef> results = new ArrayList<>();
+for(Payment obj : list){ results.add(new RowRef(obj, Database.tPayment, "productId"){ @Override public Object getRefFieldValue(){return obj.productId;}@Override public void setRefFieldValue(Object val){ obj.productId = (int) val; } });
+}
+rows_with_same_productId_in_Payment = results; return results;
+}
+public Refs(Product data){this.data=data;
+all.addAll(update_rows_with_same_productId_in_Payment());
+}
+}
 
 /**
 Note that this literally counts the rows thus its extremely slow in larger tables, its recommendedto use a workaround specific to your database instead. 
 We are using this approach because its universal to all databases. 
 */
-public static int count(){ return count(null, (Object[]) null); }
+public static int count(){ return count((String) null); }
 
 /**
 Note that this literally counts the rows thus its extremely slow in larger tables, its recommendedto use a workaround specific to your database instead. 
@@ -440,6 +497,7 @@ try (PreparedStatement ps = con.prepareStatement(sql)) {
 if(where!=null && whereValues!=null)
 for (int i = 0; i < whereValues.length; i++) {
 Object val = whereValues[i];
+if (val instanceof Enum) val = ((Enum<?>) val).name();
 ps.setObject(i+1, val);
 }
 ResultSet rs = ps.executeQuery();
@@ -477,9 +535,29 @@ onUpdate.forEach(code -> code.accept(obj));
 }
 
 /**
+Updates the primary key (id) of the object in the database.
+@param oldId the current id of the row
+@param newId the new id value to set
+@throws Exception when failed to find by id or other SQL issues.
+*/
+public static void updateId(int oldId, int newId)  {
+String sql = "UPDATE `product` SET `id`=? WHERE `id`=?";
+Connection con = Database.getCon();
+try (PreparedStatement ps = con.prepareStatement(sql)) {
+ps.setInt(1, newId);
+ps.setInt(2, oldId);
+ps.executeUpdate();
+}catch(Exception e){throw new RuntimeException(e);}
+finally{
+Database.freeCon(con);
+}
+}
+
+/**
 Adds the provided object to the database (note that the id is not checked for duplicates).
 */
 public static void add(Product obj)  {
+onBeforeAdd.forEach(code -> code.accept(obj));
 String sql = "INSERT INTO `product` (`charge`,`currency`,`name`,`description`,`paypalProductId`,`paymentInterval`,`paypalPlanId`,`stripeProductId`,`stripePriceId`) VALUES (?,?,?,?,?,?,?,?,?)";
 Connection con = Database.getCon();
 try (PreparedStatement ps = con.prepareStatement(sql, new String[]{"id"})) {
@@ -500,17 +578,18 @@ ps.executeUpdate();
         } else {
             //System.out.println("No ID generated."); This should never happen...
         }
-    }}catch(Exception e){throw new RuntimeException(e);}
+    }
+}catch(Exception e){throw new RuntimeException(e);}
 finally{Database.freeCon(con);
 onAdd.forEach(code -> code.accept(obj));
 }
 }
 
 /**
-Unsets its references (sets them to -1/'') and deletes the provided object from the database.
+If using defaults: Unsets its references (sets them to -1/'') and deletes the provided object from the database.
 */
 public static void remove(Product obj)  {
-remove(obj, true, Database.isRemoveRefs);
+remove(obj, Database.isUnsetRefs, Database.isRemoveRefs);
 }
 /**
  * Deletes the provided object from the database.
@@ -519,8 +598,8 @@ remove(obj, true, Database.isRemoveRefs);
  *                   This is recursive. It's highly recommended to call removeRefs() before instead, which allows to explicitly exclude some tables.
 */
 public static void remove(Product obj, boolean unsetRefs, boolean removeRefs)  {
-if(unsetRefs) unsetRefs(obj, Payment.class, true);
 if(removeRefs) removeRefs(obj, Payment.class, true, PaymentWarning.class, true, PendingPaymentCancel.class, true);
+if(unsetRefs) unsetRefs(obj, Payment.class, true);
 remove("WHERE id = "+obj.getId());
 onRemove.forEach(code -> code.accept(obj));
 }
@@ -539,6 +618,7 @@ try (PreparedStatement ps = con.prepareStatement(sql)) {
 if(whereValues != null)
                 for (int i = 0; i < whereValues.length; i++) {
                     Object val = whereValues[i];
+                    if (val instanceof Enum) val = ((Enum<?>) val).name();
                     ps.setObject(i+1, val);
                 }
 ps.executeUpdate();
@@ -554,47 +634,56 @@ getLazySync(objs -> {for(Product obj : objs) {obj.remove();}});
 /**
      * @see #remove(Product, boolean, boolean) 
      */
-public static void unsetRefs(Product obj, Class<Payment> productId_in_Payment, boolean remove_productId_in_Payment)  {
-/* Possibly not a primary id, since types do not match, thus ignored! Payment.productId Integer != Product.id int 
-if (remove_productId_in_Payment) {Payment.getLazySync(results -> { 
+public static void unsetRefs(Product obj, Class<Payment> productId_in_Payment, boolean remove_row_with_same_productId_in_Payment)  {
+if (remove_row_with_same_productId_in_Payment) {Payment.getLazySync(results -> { 
   for(Payment refObj : results) {refObj.productId = -1; refObj.update();};
-}, totalCount -> {}, 100, Payment.whereProductId().is(obj.id));}*/
+}, totalCount -> {}, 100, Payment.whereProductId().is(obj.id));}
 
     }
 
 /** !!! EXTREME CAUTION REQUIRED, MAJOR DATA-LOSS POSSIBLE !!!
      * @see #remove(Product, boolean, boolean) 
      */
-public static void removeRefs(Product obj, Class<Payment> productId_in_Payment, boolean remove_productId_in_Payment, Class<PaymentWarning> paymentId_in_PaymentWarning, boolean remove_paymentId_in_PaymentWarning, Class<PendingPaymentCancel> paymentId_in_PendingPaymentCancel, boolean remove_paymentId_in_PendingPaymentCancel)  {
+public static void removeRefs(Product obj, Class<Payment> productId_in_Payment, boolean remove_row_with_same_productId_in_Payment, Class<PaymentWarning> paymentId_in_PaymentWarning, boolean remove_row_with_same_paymentId_in_PaymentWarning, Class<PendingPaymentCancel> paymentId_in_PendingPaymentCancel, boolean remove_row_with_same_paymentId_in_PendingPaymentCancel)  {
 // Take care of direct refs and indirect refs
-/* Possibly not a primary id, since types do not match, thus ignored! Payment.productId Integer != Product.id int 
-if (remove_productId_in_Payment) {Payment.getLazySync(results -> { 
-  for(Payment refObj : results) {Payment.removeRefs(refObj,  paymentId_in_PaymentWarning,remove_paymentId_in_PaymentWarning,  paymentId_in_PendingPaymentCancel,remove_paymentId_in_PendingPaymentCancel);refObj.remove();};
+if (remove_row_with_same_productId_in_Payment) {Payment.getLazySync(results -> { 
+  for(Payment refObj : results) {Payment.removeRefs(refObj,  paymentId_in_PaymentWarning,remove_row_with_same_paymentId_in_PaymentWarning,  paymentId_in_PendingPaymentCancel,remove_row_with_same_paymentId_in_PendingPaymentCancel);refObj.remove();};
 }, totalCount -> {}, 100, Payment.whereProductId().is(obj.id));}
 
-*/
+
 
     }
 
+@Override
 public Product clone(){
 return new Product(this.id,this.charge,this.currency,this.name,this.description,this.paypalProductId,this.paymentInterval,this.paypalPlanId,this.stripeProductId,this.stripePriceId);
 }
-public void add(){
-Product.add(this);
+@Override
+public Product add(){
+Product.add(this); return this;
 }
-public void update(){
-Product.update(this);
+@Override
+public Product update(){
+Product.update(this); return this;
 }
-public void remove(){
-Product.remove(this);
+public Product updateId(int newId){
+Product.updateId(this.id, newId); this.id = newId; return this;
 }
-public void remove(boolean unsetRefs, boolean removeRefs){
-Product.remove(this, unsetRefs, removeRefs);
+@Override
+public Product remove(){
+Product.remove(this); return this;
 }
+public Product remove(boolean unsetRefs, boolean removeRefs){
+Product.remove(this, unsetRefs, removeRefs); return this;
+}
+@Override
 public String toPrintString(){
 return  ""+"id="+this.id+" "+"charge="+this.charge+" "+"currency="+this.currency+" "+"name="+this.name+" "+"description="+this.description+" "+"paypalProductId="+this.paypalProductId+" "+"paymentInterval="+this.paymentInterval+" "+"paypalPlanId="+this.paypalPlanId+" "+"stripeProductId="+this.stripeProductId+" "+"stripePriceId="+this.stripePriceId+" ";
 }
-public String toMinimalPrintString(){
+@Override
+public String toMinimalPrintString(){ return toMinimalPrintString(true); }
+public String toMinimalPrintString(boolean isFirstFieldOnly){
+if(isFirstFieldOnly) return "" + this.charge;
 return ""+this.id+"; "+this.charge+"; "+this.currency+"; "+this.name+"; "+this.description+"; "+this.paypalProductId+"; "+this.paymentInterval+"; "+this.paypalPlanId+"; "+this.stripeProductId+"; "+this.stripePriceId+"; "+"";
 }
 public boolean isOnlyInMemory(){
@@ -651,6 +740,11 @@ public static class WHERE<T> {
             this.columnName = columnName;
         }
 
+        private static Object unwrapSqlValue(Object obj) {
+            if (obj instanceof Enum) return ((Enum<?>) obj).name();
+            return obj;
+        }
+
         /**
          * Executes the generated SQL statement
          * and returns a list of objects matching the query.
@@ -663,7 +757,7 @@ public static class WHERE<T> {
             if(!whereObjects.isEmpty())
                 return Product.get(where+orderBy+limitBuilder.toString(), whereObjects.toArray());
             else
-                return Product.get(where+orderBy+limitBuilder.toString(), (T[]) null);
+                return Product.get(where+orderBy+limitBuilder.toString());
         }
 
         /**
@@ -678,6 +772,16 @@ public static class WHERE<T> {
 
         /**
          * Executes the generated SQL statement
+         * and returns the first object matching the query or empty optional if none.
+         */
+        public java.util.Optional<Product> getOptional()  {
+            List<Product> results = get();
+            if(results.isEmpty()) return java.util.Optional.empty();
+            else return java.util.Optional.of(results.get(0));
+        }
+
+        /**
+         * Executes the generated SQL statement
          * and returns the size of the list of objects matching the query.
          */
         public int count()  {
@@ -688,7 +792,7 @@ public static class WHERE<T> {
             if(!whereObjects.isEmpty())
                 return Product.count(where+orderBy+limitBuilder.toString(), whereObjects.toArray());
             else
-                return Product.count(where+orderBy+limitBuilder.toString(), (T[]) null);
+                return Product.count(where+orderBy+limitBuilder.toString());
         }
 
         /**
@@ -703,7 +807,7 @@ public static class WHERE<T> {
             if(!whereObjects.isEmpty())
                 Product.remove(where+orderBy+limitBuilder.toString(), whereObjects.toArray());
             else
-                Product.remove(where+orderBy+limitBuilder.toString(), (T[]) null);
+                Product.remove(where+orderBy+limitBuilder.toString());
         }
 
         /**
@@ -737,7 +841,7 @@ public static class WHERE<T> {
          */
         public WHERE<T> is(T obj) {
             sqlBuilder.append(columnName).append(" = ? ");
-            whereObjects.add(obj);
+            whereObjects.add(unwrapSqlValue(obj));
             return this;
         }
 
@@ -746,14 +850,15 @@ public static class WHERE<T> {
          *
          * @see <a href="https://www.w3schools.com/mysql/mysql_in.asp">https://www.w3schools.com/mysql/mysql_in.asp</a>
          */
-        public WHERE<T> is(T... objects) {
-            String s = "";
+        @SafeVarargs
+        public final WHERE<T> is(T... objects) {
+            StringBuilder s = new StringBuilder();
             for (T obj : objects) {
-                s += "?,";
-                whereObjects.add(obj);
+                s.append("?,");
+                whereObjects.add(unwrapSqlValue(obj));
             }
-            s = s.substring(0, s.length() - 1); // Remove last ,
-            sqlBuilder.append(columnName).append(" IN (" + s + ") ");
+            if (s.length() > 0) s.setLength(s.length() - 1); // Remove last ,
+            sqlBuilder.append(columnName).append(" IN (").append(s).append(") ");
             return this;
         }
 
@@ -762,7 +867,7 @@ public static class WHERE<T> {
          */
         public WHERE<T> isNot(T obj) {
             sqlBuilder.append(columnName).append(" <> ? ");
-            whereObjects.add(obj);
+            whereObjects.add(unwrapSqlValue(obj));
             return this;
         }
 
@@ -789,7 +894,7 @@ public static class WHERE<T> {
          */
         public WHERE<T> like(T obj) {
             sqlBuilder.append(columnName).append(" LIKE ? ");
-            whereObjects.add(obj);
+            whereObjects.add(unwrapSqlValue(obj));
             return this;
         }
         /**
@@ -801,7 +906,8 @@ public static class WHERE<T> {
          * @see <a href="https://www.w3schools.com/mysql/mysql_like.asp">https://www.w3schools.com/mysql/mysql_like.asp</a>
          */
         public WHERE<T> startsWith(T obj) {
-            String s = obj.toString().replace("_", "/_").replace("%", "/%");
+            Object raw = unwrapSqlValue(obj);
+            String s = String.valueOf(raw).replace("_", "/_").replace("%", "/%");
             s = s + "%";
             sqlBuilder.append(columnName).append(" LIKE ? ESCAPE '/' ");
             whereObjects.add(s);
@@ -816,7 +922,8 @@ public static class WHERE<T> {
          * @see <a href="https://www.w3schools.com/mysql/mysql_like.asp">https://www.w3schools.com/mysql/mysql_like.asp</a>
          */
         public WHERE<T> endsWith(T obj) {
-            String s = obj.toString().replace("_", "/_").replace("%", "/%");
+            Object raw = unwrapSqlValue(obj);
+            String s = String.valueOf(raw).replace("_", "/_").replace("%", "/%");
             s = "%" + s;
             sqlBuilder.append(columnName).append(" LIKE ? ESCAPE '/' ");
             whereObjects.add(s);
@@ -831,7 +938,8 @@ public static class WHERE<T> {
          * @see <a href="https://www.w3schools.com/mysql/mysql_like.asp">https://www.w3schools.com/mysql/mysql_like.asp</a>
          */
         public WHERE<T> contains(T obj) {
-            String s = obj.toString().replace("_", "/_").replace("%", "/%");
+            Object raw = unwrapSqlValue(obj);
+            String s = String.valueOf(raw).replace("_", "/_").replace("%", "/%");
             s = "%" + s + "%";
             sqlBuilder.append(columnName).append(" LIKE ? ESCAPE '/' ");
             whereObjects.add(s);
@@ -845,7 +953,7 @@ public static class WHERE<T> {
          */
         public WHERE<T> notLike(T obj) {
             sqlBuilder.append(columnName).append(" NOT LIKE ? ");
-            whereObjects.add(obj);
+            whereObjects.add(unwrapSqlValue(obj));
             return this;
         }
 
@@ -854,7 +962,7 @@ public static class WHERE<T> {
          */
         public WHERE<T> biggerThan(T obj) {
             sqlBuilder.append(columnName).append(" > ? ");
-            whereObjects.add(obj);
+            whereObjects.add(unwrapSqlValue(obj));
             return this;
         }
 
@@ -863,7 +971,7 @@ public static class WHERE<T> {
          */
         public WHERE<T> smallerThan(T obj) {
             sqlBuilder.append(columnName).append(" < ? ");
-            whereObjects.add(obj);
+            whereObjects.add(unwrapSqlValue(obj));
             return this;
         }
 
@@ -872,7 +980,7 @@ public static class WHERE<T> {
          */
         public WHERE<T> biggerOrEqual(T obj) {
             sqlBuilder.append(columnName).append(" >= ? ");
-            whereObjects.add(obj);
+            whereObjects.add(unwrapSqlValue(obj));
             return this;
         }
 
@@ -881,7 +989,7 @@ public static class WHERE<T> {
          */
         public WHERE<T> smallerOrEqual(T obj) {
             sqlBuilder.append(columnName).append(" <= ? ");
-            whereObjects.add(obj);
+            whereObjects.add(unwrapSqlValue(obj));
             return this;
         }
 
@@ -890,8 +998,8 @@ public static class WHERE<T> {
          */
         public WHERE<T> between(T obj1, T obj2) {
             sqlBuilder.append(columnName).append(" BETWEEN ? AND ? ");
-            whereObjects.add(obj1);
-            whereObjects.add(obj2);
+            whereObjects.add(unwrapSqlValue(obj1));
+            whereObjects.add(unwrapSqlValue(obj2));
             return this;
         }
 

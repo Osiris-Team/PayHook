@@ -6,7 +6,6 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 /**
@@ -29,37 +28,61 @@ Enabled modifiers: <br>
 - NO EXCEPTIONS is enabled which makes it possible to use this methods outside of try/catch blocks because SQL errors will be caught and thrown as runtime exceptions instead. <br>
 <br>
 */
-public class WebhookEndpoint implements Database.Row{
+public class WebhookEndpoint implements Database.Row<WebhookEndpoint>{
+  public static final int TABLE_ID = 41;
 /** Limitation: Not executed in constructor, but only the create methods. */
-public static CopyOnWriteArrayList<Consumer<WebhookEndpoint>> onCreate = new CopyOnWriteArrayList<Consumer<WebhookEndpoint>>();
-public static CopyOnWriteArrayList<Consumer<WebhookEndpoint>> onAdd = new CopyOnWriteArrayList<Consumer<WebhookEndpoint>>();
-public static CopyOnWriteArrayList<Consumer<WebhookEndpoint>> onUpdate = new CopyOnWriteArrayList<Consumer<WebhookEndpoint>>();
-public static CopyOnWriteArrayList<Consumer<WebhookEndpoint>> onRemove = new CopyOnWriteArrayList<Consumer<WebhookEndpoint>>();
+public static Database.AsyncCopyOnWriteArrayList<Consumer<WebhookEndpoint>> onCreate = new Database.AsyncCopyOnWriteArrayList<Consumer<WebhookEndpoint>>();
+public static Database.AsyncCopyOnWriteArrayList<Consumer<WebhookEndpoint>> onAdd = new Database.AsyncCopyOnWriteArrayList<Consumer<WebhookEndpoint>>();
+public static Database.AsyncCopyOnWriteArrayList<Consumer<WebhookEndpoint>> onBeforeAdd = new Database.AsyncCopyOnWriteArrayList<Consumer<WebhookEndpoint>>();
+public static Database.AsyncCopyOnWriteArrayList<Consumer<WebhookEndpoint>> onUpdate = new Database.AsyncCopyOnWriteArrayList<Consumer<WebhookEndpoint>>();
+public static Database.AsyncCopyOnWriteArrayList<Consumer<WebhookEndpoint>> onRemove = new Database.AsyncCopyOnWriteArrayList<Consumer<WebhookEndpoint>>();
 
-private static boolean isEqual(WebhookEndpoint obj1, WebhookEndpoint obj2){ return obj1.equals(obj2) || obj1.getId() == obj2.getId(); }
+private static boolean isEqual(WebhookEndpoint obj1, WebhookEndpoint obj2){ return obj1.equals(obj2) || java.util.Objects.equals(obj1.getId(), obj2.getId()); }
+@Override
 public Object getId(){return id;}
-public void setId(Object id){this.id = (int) id;}
+@Override
+public WebhookEndpoint setId(Object id){this.id = (int) id; return this;}
+public static volatile boolean isSimpleMinimalPrintString = false;
 static {
 try{
+if(Database.url != null) migrate();
+}catch(Exception e){
+e.printStackTrace();
+System.err.println("Something went really wrong during table (WebhookEndpoint) initialisation, subsequent operations will fail!");}
+}
+
+public static void migrate() {
 Connection con = Database.getCon();
 try{
 try (Statement s = con.createStatement()) {
 Database.TableMetaData t = Database.getTableMetaData(41);
 for (int i = t.version; i < 2; i++) {
 if(i == 0){
-if(t.steps < 1){s.executeUpdate("CREATE TABLE IF NOT EXISTS `webhookendpoint` (`id` INT AUTO_INCREMENT NOT NULL PRIMARY KEY)");
-t.steps++; Database.updateTableMetaData(t);}
-if(t.steps < 2){try{s.executeUpdate("ALTER TABLE `webhookendpoint` ADD COLUMN `url` TEXT NOT NULL");}catch(Exception exAdd){if(!exAdd.getMessage().toLowerCase().contains("duplicate column")) throw exAdd;}
-t.steps++; Database.updateTableMetaData(t);}
-if(t.steps < 3){try{s.executeUpdate("ALTER TABLE `webhookendpoint` ADD COLUMN `stripeWebhookSecret` TEXT NOT NULL");}catch(Exception exAdd){if(!exAdd.getMessage().toLowerCase().contains("duplicate column")) throw exAdd;}
-t.steps++; Database.updateTableMetaData(t);}
+if(t.steps < 1){Database.beforeTableChange.forEach(code -> code.accept(t));
+s.executeUpdate("CREATE TABLE IF NOT EXISTS `webhookendpoint` (`id` INT AUTO_INCREMENT NOT NULL PRIMARY KEY)");
+t.steps++; Database.updateTableMetaData(t); Database.afterTableChange.forEach(code -> code.accept(t));}
+if(t.steps < 2){Database.beforeTableChange.forEach(code -> code.accept(t));
+try{s.executeUpdate("ALTER TABLE `webhookendpoint` ADD COLUMN `url` TEXT NOT NULL");}catch(Exception exAdd){if(exAdd.getMessage() == null || !exAdd.getMessage().toLowerCase(java.util.Locale.ROOT).contains("duplicate column")) throw exAdd;}
+t.steps++; Database.updateTableMetaData(t); Database.afterTableChange.forEach(code -> code.accept(t));}
+if(t.steps < 3){Database.beforeTableChange.forEach(code -> code.accept(t));
+try{s.executeUpdate("ALTER TABLE `webhookendpoint` ADD COLUMN `stripeWebhookSecret` TEXT NOT NULL");}catch(Exception exAdd){if(exAdd.getMessage() == null || !exAdd.getMessage().toLowerCase(java.util.Locale.ROOT).contains("duplicate column")) throw exAdd;}
+t.steps++; Database.updateTableMetaData(t); Database.afterTableChange.forEach(code -> code.accept(t));}
 t.steps = 0; t.version++;
 Database.updateTableMetaData(t);
 }
 if(i == 1){
-if(t.steps < 1){t.steps++; Database.updateTableMetaData(t);}
-if(t.steps < 2){s.executeUpdate("ALTER TABLE `webhookendpoint` MODIFY COLUMN `id` INT AUTO_INCREMENT NOT NULL ");
-t.steps++; Database.updateTableMetaData(t);}
+if(t.steps < 1){Database.beforeTableChange.forEach(code -> code.accept(t));
+t.steps++; Database.updateTableMetaData(t); Database.afterTableChange.forEach(code -> code.accept(t));}
+if(t.steps < 2){
+Database.beforeTableChange.forEach(code -> code.accept(t));
+s.execute("SET @payhook_old_sql_mode = @@SESSION.sql_mode");
+try {
+s.execute("SET SESSION sql_mode = CONCAT_WS(',', NULLIF(@@SESSION.sql_mode, ''), 'NO_AUTO_VALUE_ON_ZERO')");
+s.executeUpdate("ALTER TABLE `webhookendpoint` MODIFY COLUMN `id` INT AUTO_INCREMENT NOT NULL ");
+} finally {
+s.execute("SET SESSION sql_mode = @payhook_old_sql_mode");
+}
+t.steps++; Database.updateTableMetaData(t); Database.afterTableChange.forEach(code -> code.accept(t));}
 t.steps = 0; t.version++;
 Database.updateTableMetaData(t);
 }
@@ -69,10 +92,6 @@ Database.updateTableMetaData(t);
 }
 catch(Exception e){ throw new RuntimeException(e); }
 finally {Database.freeCon(con);}
-
-}catch(Exception e){
-e.printStackTrace();
-System.err.println("Something went really wrong during table (WebhookEndpoint) initialisation, subsequent operations will fail!");}
 }
 
 /**
@@ -150,7 +169,7 @@ return obj;
 /**
 @return a list containing all objects in this table.
 */
-public static List<WebhookEndpoint> get()  {return get(null);}
+public static List<WebhookEndpoint> get()  {return get((String) null);}
 /**
 @return object with the provided id or null if there is no object with the provided id in this table.
 @throws Exception on SQL issues.
@@ -161,6 +180,17 @@ return get("WHERE id = "+id).get(0);
 }catch(IndexOutOfBoundsException ignored){}
 catch(Exception e){throw new RuntimeException(e);}
 return null;
+}
+/**
+@return object with the provided id or empty optional if there is no object with the provided id in this table.
+@throws Exception on SQL issues.
+*/
+public static java.util.Optional<WebhookEndpoint> getOptional(int id)  {
+try{
+return java.util.Optional.of(get("WHERE id = "+id).get(0));
+}catch(IndexOutOfBoundsException ignored){}
+catch(Exception e){throw new RuntimeException(e);}
+return java.util.Optional.empty();
 }
 /**
 Example: <br>
@@ -180,6 +210,7 @@ try (PreparedStatement ps = con.prepareStatement(sql)) {
 if(where!=null && whereValues!=null)
 for (int i = 0; i < whereValues.length; i++) {
 Object val = whereValues[i];
+if (val instanceof Enum) val = ((Enum<?>) val).name();
 ps.setObject(i+1, val);
 }
 ResultSet rs = ps.executeQuery();
@@ -229,16 +260,16 @@ return list;
      * @param limit the maximum amount of elements for each fetch.
      * @param where can be null. This WHERE is not allowed to contain LIMIT and should not contain order by id.
      */
-    public static Thread getLazy(Consumer<List<WebhookEndpoint>> onResultReceived, Consumer<Long> onFinish, int limit, WHERE where) {
+    public static Thread getLazy(Consumer<List<WebhookEndpoint>> onResultReceived, Consumer<Long> onFinish, int limit, WHERE<?> where) {
         Thread thread = new Thread(() -> {
-            WHERE finalWhere;
-            if(where == null) finalWhere = new WHERE("");
+            WHERE<?> finalWhere;
+            if(where == null) finalWhere = new WHERE<>("");
             else finalWhere = where;
             List<WebhookEndpoint> results;
             int lastId = -1;
             long count = 0;
             while(true){
-                results = whereId().biggerThan(lastId).and(finalWhere).limit(limit).get();
+                results = whereId().biggerThan(lastId).and(finalWhere).and(whereId().smallestFirst()).limit(limit).get();
                 if(results.isEmpty()) break;
                 lastId = (int) results.get(results.size() - 1).getId();
                 count += results.size();
@@ -277,18 +308,31 @@ return list;
     /**
      * Waits until finished, then returns. <br>     * See {@link #getLazy(Consumer, Consumer, int, WHERE)} for details.
      */
-    public static Thread getLazySync(Consumer<List<WebhookEndpoint>> onResultReceived, Consumer<Long> onFinish, int limit, WHERE where) {
+    public static Thread getLazySync(Consumer<List<WebhookEndpoint>> onResultReceived, Consumer<Long> onFinish, int limit, WHERE<?> where) {
         Thread thread = getLazy(onResultReceived, onFinish, limit, where);
         while(thread.isAlive()) Thread.yield();
         return thread;
     }
 
+public static abstract class RowRef{public Database.Row<?> row;
+public Database.TableMetaData table;
+public String refFieldName;
+public RowRef(Database.Row<?> row, Database.TableMetaData table, String refFieldName){this.row = row; this.table = table; this.refFieldName = refFieldName;}
+public abstract Object getRefFieldValue();
+public abstract void setRefFieldValue(Object val);
+}
+public static class Refs{
+public WebhookEndpoint data;
+public List<RowRef> all = new ArrayList<>();
+public Refs(WebhookEndpoint data){this.data=data;
+}
+}
 
 /**
 Note that this literally counts the rows thus its extremely slow in larger tables, its recommendedto use a workaround specific to your database instead. 
 We are using this approach because its universal to all databases. 
 */
-public static int count(){ return count(null, (Object[]) null); }
+public static int count(){ return count((String) null); }
 
 /**
 Note that this literally counts the rows thus its extremely slow in larger tables, its recommendedto use a workaround specific to your database instead. 
@@ -302,6 +346,7 @@ try (PreparedStatement ps = con.prepareStatement(sql)) {
 if(where!=null && whereValues!=null)
 for (int i = 0; i < whereValues.length; i++) {
 Object val = whereValues[i];
+if (val instanceof Enum) val = ((Enum<?>) val).name();
 ps.setObject(i+1, val);
 }
 ResultSet rs = ps.executeQuery();
@@ -332,9 +377,29 @@ onUpdate.forEach(code -> code.accept(obj));
 }
 
 /**
+Updates the primary key (id) of the object in the database.
+@param oldId the current id of the row
+@param newId the new id value to set
+@throws Exception when failed to find by id or other SQL issues.
+*/
+public static void updateId(int oldId, int newId)  {
+String sql = "UPDATE `webhookendpoint` SET `id`=? WHERE `id`=?";
+Connection con = Database.getCon();
+try (PreparedStatement ps = con.prepareStatement(sql)) {
+ps.setInt(1, newId);
+ps.setInt(2, oldId);
+ps.executeUpdate();
+}catch(Exception e){throw new RuntimeException(e);}
+finally{
+Database.freeCon(con);
+}
+}
+
+/**
 Adds the provided object to the database (note that the id is not checked for duplicates).
 */
 public static void add(WebhookEndpoint obj)  {
+onBeforeAdd.forEach(code -> code.accept(obj));
 String sql = "INSERT INTO `webhookendpoint` (`url`,`stripeWebhookSecret`) VALUES (?,?)";
 Connection con = Database.getCon();
 try (PreparedStatement ps = con.prepareStatement(sql, new String[]{"id"})) {
@@ -348,17 +413,18 @@ ps.executeUpdate();
         } else {
             //System.out.println("No ID generated."); This should never happen...
         }
-    }}catch(Exception e){throw new RuntimeException(e);}
+    }
+}catch(Exception e){throw new RuntimeException(e);}
 finally{Database.freeCon(con);
 onAdd.forEach(code -> code.accept(obj));
 }
 }
 
 /**
-Unsets its references (sets them to -1/'') and deletes the provided object from the database.
+If using defaults: Unsets its references (sets them to -1/'') and deletes the provided object from the database.
 */
 public static void remove(WebhookEndpoint obj)  {
-remove(obj, true, Database.isRemoveRefs);
+remove(obj, Database.isUnsetRefs, Database.isRemoveRefs);
 }
 /**
  * Deletes the provided object from the database.
@@ -367,8 +433,8 @@ remove(obj, true, Database.isRemoveRefs);
  *                   This is recursive. It's highly recommended to call removeRefs() before instead, which allows to explicitly exclude some tables.
 */
 public static void remove(WebhookEndpoint obj, boolean unsetRefs, boolean removeRefs)  {
-if(unsetRefs) unsetRefs(obj);
 if(removeRefs) removeRefs(obj);
+if(unsetRefs) unsetRefs(obj);
 remove("WHERE id = "+obj.getId());
 onRemove.forEach(code -> code.accept(obj));
 }
@@ -387,6 +453,7 @@ try (PreparedStatement ps = con.prepareStatement(sql)) {
 if(whereValues != null)
                 for (int i = 0; i < whereValues.length; i++) {
                     Object val = whereValues[i];
+                    if (val instanceof Enum) val = ((Enum<?>) val).name();
                     ps.setObject(i+1, val);
                 }
 ps.executeUpdate();
@@ -412,25 +479,36 @@ public static void removeRefs(WebhookEndpoint obj)  {
 // Take care of direct refs and indirect refs
     }
 
+@Override
 public WebhookEndpoint clone(){
 return new WebhookEndpoint(this.id,this.url,this.stripeWebhookSecret);
 }
-public void add(){
-WebhookEndpoint.add(this);
+@Override
+public WebhookEndpoint add(){
+WebhookEndpoint.add(this); return this;
 }
-public void update(){
-WebhookEndpoint.update(this);
+@Override
+public WebhookEndpoint update(){
+WebhookEndpoint.update(this); return this;
 }
-public void remove(){
-WebhookEndpoint.remove(this);
+public WebhookEndpoint updateId(int newId){
+WebhookEndpoint.updateId(this.id, newId); this.id = newId; return this;
 }
-public void remove(boolean unsetRefs, boolean removeRefs){
-WebhookEndpoint.remove(this, unsetRefs, removeRefs);
+@Override
+public WebhookEndpoint remove(){
+WebhookEndpoint.remove(this); return this;
 }
+public WebhookEndpoint remove(boolean unsetRefs, boolean removeRefs){
+WebhookEndpoint.remove(this, unsetRefs, removeRefs); return this;
+}
+@Override
 public String toPrintString(){
 return  ""+"id="+this.id+" "+"url="+this.url+" "+"stripeWebhookSecret="+this.stripeWebhookSecret+" ";
 }
-public String toMinimalPrintString(){
+@Override
+public String toMinimalPrintString(){ return toMinimalPrintString(true); }
+public String toMinimalPrintString(boolean isFirstFieldOnly){
+if(isFirstFieldOnly) return "" + this.url;
 return ""+this.id+"; "+this.url+"; "+this.stripeWebhookSecret+"; "+"";
 }
 public boolean isOnlyInMemory(){
@@ -466,6 +544,11 @@ public static class WHERE<T> {
             this.columnName = columnName;
         }
 
+        private static Object unwrapSqlValue(Object obj) {
+            if (obj instanceof Enum) return ((Enum<?>) obj).name();
+            return obj;
+        }
+
         /**
          * Executes the generated SQL statement
          * and returns a list of objects matching the query.
@@ -478,7 +561,7 @@ public static class WHERE<T> {
             if(!whereObjects.isEmpty())
                 return WebhookEndpoint.get(where+orderBy+limitBuilder.toString(), whereObjects.toArray());
             else
-                return WebhookEndpoint.get(where+orderBy+limitBuilder.toString(), (T[]) null);
+                return WebhookEndpoint.get(where+orderBy+limitBuilder.toString());
         }
 
         /**
@@ -493,6 +576,16 @@ public static class WHERE<T> {
 
         /**
          * Executes the generated SQL statement
+         * and returns the first object matching the query or empty optional if none.
+         */
+        public java.util.Optional<WebhookEndpoint> getOptional()  {
+            List<WebhookEndpoint> results = get();
+            if(results.isEmpty()) return java.util.Optional.empty();
+            else return java.util.Optional.of(results.get(0));
+        }
+
+        /**
+         * Executes the generated SQL statement
          * and returns the size of the list of objects matching the query.
          */
         public int count()  {
@@ -503,7 +596,7 @@ public static class WHERE<T> {
             if(!whereObjects.isEmpty())
                 return WebhookEndpoint.count(where+orderBy+limitBuilder.toString(), whereObjects.toArray());
             else
-                return WebhookEndpoint.count(where+orderBy+limitBuilder.toString(), (T[]) null);
+                return WebhookEndpoint.count(where+orderBy+limitBuilder.toString());
         }
 
         /**
@@ -518,7 +611,7 @@ public static class WHERE<T> {
             if(!whereObjects.isEmpty())
                 WebhookEndpoint.remove(where+orderBy+limitBuilder.toString(), whereObjects.toArray());
             else
-                WebhookEndpoint.remove(where+orderBy+limitBuilder.toString(), (T[]) null);
+                WebhookEndpoint.remove(where+orderBy+limitBuilder.toString());
         }
 
         /**
@@ -552,7 +645,7 @@ public static class WHERE<T> {
          */
         public WHERE<T> is(T obj) {
             sqlBuilder.append(columnName).append(" = ? ");
-            whereObjects.add(obj);
+            whereObjects.add(unwrapSqlValue(obj));
             return this;
         }
 
@@ -561,14 +654,15 @@ public static class WHERE<T> {
          *
          * @see <a href="https://www.w3schools.com/mysql/mysql_in.asp">https://www.w3schools.com/mysql/mysql_in.asp</a>
          */
-        public WHERE<T> is(T... objects) {
-            String s = "";
+        @SafeVarargs
+        public final WHERE<T> is(T... objects) {
+            StringBuilder s = new StringBuilder();
             for (T obj : objects) {
-                s += "?,";
-                whereObjects.add(obj);
+                s.append("?,");
+                whereObjects.add(unwrapSqlValue(obj));
             }
-            s = s.substring(0, s.length() - 1); // Remove last ,
-            sqlBuilder.append(columnName).append(" IN (" + s + ") ");
+            if (s.length() > 0) s.setLength(s.length() - 1); // Remove last ,
+            sqlBuilder.append(columnName).append(" IN (").append(s).append(") ");
             return this;
         }
 
@@ -577,7 +671,7 @@ public static class WHERE<T> {
          */
         public WHERE<T> isNot(T obj) {
             sqlBuilder.append(columnName).append(" <> ? ");
-            whereObjects.add(obj);
+            whereObjects.add(unwrapSqlValue(obj));
             return this;
         }
 
@@ -604,7 +698,7 @@ public static class WHERE<T> {
          */
         public WHERE<T> like(T obj) {
             sqlBuilder.append(columnName).append(" LIKE ? ");
-            whereObjects.add(obj);
+            whereObjects.add(unwrapSqlValue(obj));
             return this;
         }
         /**
@@ -616,7 +710,8 @@ public static class WHERE<T> {
          * @see <a href="https://www.w3schools.com/mysql/mysql_like.asp">https://www.w3schools.com/mysql/mysql_like.asp</a>
          */
         public WHERE<T> startsWith(T obj) {
-            String s = obj.toString().replace("_", "/_").replace("%", "/%");
+            Object raw = unwrapSqlValue(obj);
+            String s = String.valueOf(raw).replace("_", "/_").replace("%", "/%");
             s = s + "%";
             sqlBuilder.append(columnName).append(" LIKE ? ESCAPE '/' ");
             whereObjects.add(s);
@@ -631,7 +726,8 @@ public static class WHERE<T> {
          * @see <a href="https://www.w3schools.com/mysql/mysql_like.asp">https://www.w3schools.com/mysql/mysql_like.asp</a>
          */
         public WHERE<T> endsWith(T obj) {
-            String s = obj.toString().replace("_", "/_").replace("%", "/%");
+            Object raw = unwrapSqlValue(obj);
+            String s = String.valueOf(raw).replace("_", "/_").replace("%", "/%");
             s = "%" + s;
             sqlBuilder.append(columnName).append(" LIKE ? ESCAPE '/' ");
             whereObjects.add(s);
@@ -646,7 +742,8 @@ public static class WHERE<T> {
          * @see <a href="https://www.w3schools.com/mysql/mysql_like.asp">https://www.w3schools.com/mysql/mysql_like.asp</a>
          */
         public WHERE<T> contains(T obj) {
-            String s = obj.toString().replace("_", "/_").replace("%", "/%");
+            Object raw = unwrapSqlValue(obj);
+            String s = String.valueOf(raw).replace("_", "/_").replace("%", "/%");
             s = "%" + s + "%";
             sqlBuilder.append(columnName).append(" LIKE ? ESCAPE '/' ");
             whereObjects.add(s);
@@ -660,7 +757,7 @@ public static class WHERE<T> {
          */
         public WHERE<T> notLike(T obj) {
             sqlBuilder.append(columnName).append(" NOT LIKE ? ");
-            whereObjects.add(obj);
+            whereObjects.add(unwrapSqlValue(obj));
             return this;
         }
 
@@ -669,7 +766,7 @@ public static class WHERE<T> {
          */
         public WHERE<T> biggerThan(T obj) {
             sqlBuilder.append(columnName).append(" > ? ");
-            whereObjects.add(obj);
+            whereObjects.add(unwrapSqlValue(obj));
             return this;
         }
 
@@ -678,7 +775,7 @@ public static class WHERE<T> {
          */
         public WHERE<T> smallerThan(T obj) {
             sqlBuilder.append(columnName).append(" < ? ");
-            whereObjects.add(obj);
+            whereObjects.add(unwrapSqlValue(obj));
             return this;
         }
 
@@ -687,7 +784,7 @@ public static class WHERE<T> {
          */
         public WHERE<T> biggerOrEqual(T obj) {
             sqlBuilder.append(columnName).append(" >= ? ");
-            whereObjects.add(obj);
+            whereObjects.add(unwrapSqlValue(obj));
             return this;
         }
 
@@ -696,7 +793,7 @@ public static class WHERE<T> {
          */
         public WHERE<T> smallerOrEqual(T obj) {
             sqlBuilder.append(columnName).append(" <= ? ");
-            whereObjects.add(obj);
+            whereObjects.add(unwrapSqlValue(obj));
             return this;
         }
 
@@ -705,8 +802,8 @@ public static class WHERE<T> {
          */
         public WHERE<T> between(T obj1, T obj2) {
             sqlBuilder.append(columnName).append(" BETWEEN ? AND ? ");
-            whereObjects.add(obj1);
-            whereObjects.add(obj2);
+            whereObjects.add(unwrapSqlValue(obj1));
+            whereObjects.add(unwrapSqlValue(obj2));
             return this;
         }
 

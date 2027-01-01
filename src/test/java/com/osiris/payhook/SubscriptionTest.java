@@ -20,7 +20,7 @@ class SubscriptionTest {
         long timestampAuthorized = now;
         long timestampCancelled = 0;
         long timestampRefunded = 0;
-        Payment payment = new Payment(0, "user", 100, "EUR", interval, "", 0, "my-sub",
+        Payment payment = new Payment(0, 100, 100,0, "test", "EUR", interval, "", 0, "my-sub",
                 1, timestampCreated, timestampExpires, timestampAuthorized, timestampCancelled, timestampRefunded, null, "stripe-id", null, null, null, null);
         List<Payment> payments = new ArrayList<>();
         payments.add(payment);
