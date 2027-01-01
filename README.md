@@ -336,10 +336,20 @@ public class ExampleConstants {
 ### Webhooks
 
 You must create links that listen for webhook events for each of your
-payment processors. These could look like this:
-`https://my-store.com/paypal-hook` or `https://my-store.com/stripe-hook`.
+payment processors over their web panels. These could look like this:
+`https://my-store.com/paypal-hook` or `https://my-store.com/stripe-hook`. Ensure your PayPal Webhook event listens for all these [types](https://github.com/Osiris-Team/PayHook/blob/49c7c1557ab807d4795af6d0cd3c205f752534b6/src/main/java/com/osiris/payhook/PayHook.java#L109).
+
+Additionally you must write some code in your website/backend using some sort of API via SpringBoot for example,
+to create these endpoints/urls where the webhook events will be sent to.
+
 I'm planing on making PayHook-Spring version that handles all that too.
 Here is an example on how to do that with SpringBoot:
+
+Tipp:
+Use a [random string generator](https://www.random.org/strings/) once to create the webhook enpoints name,
+so it looks like this for example `https://my-store.com/GeFVaY8Rr2HWXljt1wx0CnIAmYWwFJyi` and avoid sharing these links to the public.
+Its not an optimal solution but it decreases the chance of malicious people tinkering with the endpoint. Note that PayHook
+always validates the event, this is more about avoiding DOS attacks.
 
 ```java
 @RestController
@@ -408,6 +418,7 @@ public class SpringBootExample {
     - (stripe) subscription payment.
 
 #### 🔴 Untested, unimplemented or not working
+- None
 
 ### Receive requests (webhook)
 #### 🟢 Tested and working
@@ -430,7 +441,7 @@ public class SpringBootExample {
     - (paypal) subscription payment.
 
 #### 🔴 Untested, unimplemented or not working
-
+- None
 
 ## FAQ
 <div>
